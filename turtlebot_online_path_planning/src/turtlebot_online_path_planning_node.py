@@ -10,10 +10,11 @@ from geometry_msgs.msg import Point
 from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped 
-from utils_lib.online_planning import StateValidityChecker, move_to_point, compute_path
-from utils_lib.RRT import RRT
-from utils_lib.online_planning import StateValidityChecker, move_to_point, compute_path
-from utils_lib.online_planning import Planner
+from utils_lib.online_planning_conti import StateValidityChecker, move_to_point, compute_path
+# from utils_lib.online_planning_ompl import StateValidityChecker, move_to_point, compute_path
+from utils_lib.RRT import RRT 
+from utils_lib.online_planning_conti import Planner
+# from utils_lib.online_planning_ompl import Planner
 class OnlinePlanner:
 
     # OnlinePlanner Constructor
@@ -53,7 +54,7 @@ class OnlinePlanner:
         self.odom_sub = rospy.Subscriber(odom_topic, Odometry, self.get_odom) # Subscriber to odom_topic  
         self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) # Subscriber to /move_base_simple/goal published by rviz    
         #flags
-        self.ismoving = False
+        # self.ismoving = False
         
         # TIMERS
         # Timer for velocity controller
@@ -136,18 +137,18 @@ class OnlinePlanner:
         current = self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
         # goal = (int(self.goal[0]),int(self.goal[1]))
         # self.path = compute_path(current,goal,self.svc,max_iterations=1000)
-        computed_path= compute_path(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
+        computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
         self.path = [self.svc.__map_to_position__(p) for p in computed_path]
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
         if len(self.path) == 0:
             print("Planning failed. Retrying...")
             # Retry planning
-            self.path = compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
+            self.path = compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
             if len(self.path) == 0:
                 print("Planning failed. Retrying...")
                 # Retry planning
-                computed_path= compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
+                computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
                 self.path = [self.svc.__map_to_position__(p) for p in computed_path]
         if len(self.path) == 0:
             print("Path not found!")
@@ -162,25 +163,45 @@ class OnlinePlanner:
     # This method is called every 0.1s. It computes the velocity comands in order to reach the 
     # next waypoint in the path. It also sends zero velocity commands if there is no active path.
     def controller(self, event):
-        v = 0
-        w = 0
-        self.ismoving = True
         if len(self.path) > 0:
-            print("controller called",self.path)
-            if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0][0:2])) < 0.2: # TODO: If current waypoint is reached with some tolerance move to the next waypoint. 
-                # self.current_pose = self.path[0]
+            if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0][0:2])) < 0.3:
                 self.path.pop(0)
-
-                # If it was the last waypoint in the path show a message indicating it 
                 if len(self.path) == 0:
                     print("Goal reached!")
+                    self.__send_commnd__(0, 0)  # Stop smoothly
+                    return
 
-            else: # TODO: Compute velocities using controller function in utils_lib
-                v,w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
+            # Compute velocities smoothly
+            v, w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
+            
+            # Apply velocity smoothing (e.g., simple low-pass filtering)
+            v = 0.9 * v + 0.1 * v  # Adjust weight for smoothing
+            w = 0.9 * w + 0.1 * w
+
+            self.__send_commnd__(v, w)
+
+  
+  
+    # def controller(self, event):
+    #     v = 0
+    #     w = 0
+    #     self.ismoving = True
+    #     if len(self.path) > 0:
+    #         print("controller called",self.path)
+    #         if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0][0:2])) < 0.2: # TODO: If current waypoint is reached with some tolerance move to the next waypoint. 
+    #             self.current_pose = self.path[0]
+    #             self.path.pop(0)
+
+    #             # If it was the last waypoint in the path show a message indicating it 
+    #             if len(self.path) == 0:
+    #                 print("Goal reached!")
+
+    #         else: # TODO: Compute velocities using controller function in utils_lib
+    #             v,w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
                  
                         
-        # Publish velocity commands
-        self.__send_commnd__(v, w)
+    #     # Publish velocity commands
+    #     self.__send_commnd__(v, w)
     
 
     # PUBLISHER HELPERS
@@ -192,8 +213,11 @@ class OnlinePlanner:
         cmd.linear.z = 0
         cmd.angular.x = 0
         cmd.angular.y = 0
-        cmd.angular.z = np.clip(w, -self.w_max, self.w_max)
+        cmd.angular.z = -np.clip(w, -self.w_max, self.w_max)
         self.cmd_pub.publish(cmd)
+
+
+
 
 
     # Publish a path as a series of line markers

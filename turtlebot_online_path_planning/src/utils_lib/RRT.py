@@ -21,26 +21,26 @@ class RRT:
         self.tree = [self.start]
         self.Cost = np.full(map.shape, np.inf)
 
-        # self.expand_obstacle()
+        self.expand_obstacle()
     
     def expand_obstacle(self):
         # Expand the obstacles in the map
-        grid = copy.deepcopy(self.map.grid) # make copy not ot everwrite 
+        grid = copy.deepcopy(self.map) # make copy not ot everwrite 
         # For each pixel in the map
-        for i in range(self.map.grid.shape[0]): 
-            for j in range(self.map.grid.shape[1]):
+        for i in range(self.map.shape[0]): 
+            for j in range(self.map.shape[1]):
                 # if pixel is obstacle
-                if self.map.grid[i,j]==1:
+                if self.map[i,j]==100:
                     # for each neighbor of the pixel
-                    for k in range(-1,2):
-                        for l in range(-1,2):
+                    for k in range(-1,5):
+                        for l in range(-1,5):
                             # check neighbor is in the map
-                            if i+k>=0 and i+k<self.map.grid.shape[0] and j+l>=0 and j+l<self.map.grid.shape[1]:
+                            if i+k>=0 and i+k<self.map.shape[0] and j+l>=0 and j+l<self.map.shape[1]:
                                 # make naighbor an 
-                                grid[i+k,j+l]=1
+                                grid[i+k,j+l]=100
         print("Obstacle expanded")
         #re assign the expanded grid to the map
-        self.map.grid = grid
+        self.map = grid
 
     def distance(self, node1, node2):
         return math.sqrt((node2.coord[0] - node1.coord[0])**2 + (node2.coord[1] - node1.coord[1])**2)
@@ -58,8 +58,8 @@ class RRT:
         q_nodes = []
 
         for i, p in enumerate(pixels):
-            if 0 <= p[0] < self.map.grid.shape[0] and 0 <= p[1] < self.map.grid.shape[1]:
-                if self.map.grid[p] != 0:
+            if 0 <= p[0] < self.map.shape[0] and 0 <= p[1] < self.map.shape[1]:
+                if self.map[p] != 0 or self.map[p] == -1:
                     collision = True
                     del pixels[i:]
                     return collision, q_nodes
@@ -77,7 +77,7 @@ class RRT:
         if random.random() < p:
             return self.goal
         # Get all free cells (where grid is 0)
-        free_positions = np.argwhere(self.map== -1)
+        free_positions = np.argwhere(self.map==0)
         # Randomly choose one of the free cells 
         random_index = np.random.choice(len(free_positions))
         node = Node(free_positions[random_index][0],free_positions[random_index][1])
