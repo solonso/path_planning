@@ -119,7 +119,7 @@ class OnlinePlanner:
         print("New goal received: ", goal)
         if self.svc.there_is_map:
             # TODO: Store goal (x,y) as a numpy aray in self.goal var and print it 
-            self.goal = self.svc.__position_to_map__(np.array([(goal.pose.position.x), (goal.pose.position.y)]))
+            self.goal = np.array([(goal.pose.position.x), (goal.pose.position.y)])#self.svc.__position_to_map__(np.array([(goal.pose.position.x), (goal.pose.position.y)]))
             # new_goal = self.svc.__map_to_position__(np.array(self.goal))
             # self.goal = [goal.pose.position.x,goal.pose.position.y]
             print("Goal:",goal)
@@ -134,11 +134,11 @@ class OnlinePlanner:
 
         print("Compute new path")
         # TODO: plan a path from self.current_pose to self.goal
-        current = self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
+        current =self.current_pose[0:2]# self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
         # goal = (int(self.goal[0]),int(self.goal[1]))
         # self.path = compute_path(current,goal,self.svc,max_iterations=1000)
         computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
-        self.path = [self.svc.__map_to_position__(p) for p in computed_path]
+        self.path =computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
         if len(self.path) == 0:

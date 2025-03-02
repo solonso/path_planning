@@ -1,4 +1,5 @@
 import numpy as np
+from tqdm import tqdm
 
 def wrap_angle(angle):
     return (angle + ( 2.0 * np.pi * np.floor( ( np.pi - angle ) / ( 2.0 * np.pi ) ) ) )
@@ -125,7 +126,7 @@ class Planner:
     
     def compute_path(self, q_goal):
         q_goal = np.array(q_goal)
-        for _ in range(self.max_iter):
+        for _ in tqdm(range(self.max_iter)):
             # Get valid random point using your method
             q_rand = self.find_valid_random_point()
             
@@ -174,7 +175,7 @@ class Planner:
                     #     # Smooth path using your method
                     #     return self.smooth_path(total_path, self.start, q_goal)
         
-        return []
+        raise ValueError("Path not found\n")
 
     #Done 5
     def smooth_path(self, path, start, goal):
@@ -261,7 +262,7 @@ class Planner:
         direction_unit = direction / dist
 
         q_new = q_near_np + direction_unit * step
-        return [int(q_new[0]), int(q_new[1])]
+        return np.array([int(q_new[0]), int(q_new[1])])
     
     #Done 4
     def reconstruct_path(self, goal_node):
@@ -305,12 +306,21 @@ class Planner:
     def check_segment(self, q_new, q_near):
         return self.svc.check_path([q_new, q_near])
 
+    # def find_near_nodes(self, new_point, max_dist):
+    #     near = []
+    #     for node in self.nodes:
+    #         if np.linalg.norm(new_point - node['point'][:2]) <= max_dist:
+    #             near.append(node)
+    #     return near
     def find_near_nodes(self, new_point, max_dist):
         near = []
+        new_point_arr = np.array(new_point)  # Convert new_point to a NumPy array
         for node in self.nodes:
-            if np.linalg.norm(new_point - node['point'][:2]) <= max_dist:
+            node_point = np.array(node['point'][:2])
+            if np.linalg.norm(np.subtract(new_point_arr, node_point)) <= max_dist:
                 near.append(node)
         return near
+
 
     def rewire(self, new_node, near_nodes):
         for node in near_nodes:
@@ -348,7 +358,7 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         state_validity_checker=state_validity_checker,
         max_iterations=max_iterations,
         dominion=dominion,
-        dq=0.5,
+        dq=3,
         p=0.2
     )
 
