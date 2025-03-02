@@ -74,7 +74,7 @@ class OnlinePlanner:
         self.current_pose = np.array([(odom.pose.pose.position.x), 
                                       (odom.pose.pose.position.y), 
                                       yaw])
-        print("New pose received: ", self.current_pose )
+        # print("New pose received: ", self.current_pose )
 
     # Map callback: Gets the latest occupancy map published by Octomap server and update 
     # the state validity checker

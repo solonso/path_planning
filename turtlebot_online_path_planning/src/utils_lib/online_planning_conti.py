@@ -1,6 +1,7 @@
 import numpy as np
 from tqdm import tqdm
 import copy 
+import math
 
 def wrap_angle(angle):
     return (angle + ( 2.0 * np.pi * np.floor( ( np.pi - angle ) / ( 2.0 * np.pi ) ) ) )
@@ -101,21 +102,59 @@ class StateValidityChecker:
         
     #     return True
 
-    def check_path(self, path):
-        step_size = 0.5 * self.distance
+
+    def check_path(self, path, step_size=0.02):
+        waypoints = []  # Store interpolated points
+
+        # Discretize the path
         for i in range(len(path) - 1):
-            start = np.array(path[i])
-            end = np.array(path[i+1])
-            vec = end - start
+            start = np.array(path[i])  
+            end = np.array(path[i + 1])  
+            vec = end - start          
             dist = np.linalg.norm(vec)
-            if dist == 0:
-                continue
-            num_steps = int(np.ceil(dist / step_size))
-            for t in np.linspace(0, 1, num_steps + 1):
-                current = start + t * vec
-                if not self.is_valid(current):
+
+            if dist == 0:  # Ensure identical waypoints are checked
+                if not self.is_valid(start.tolist()):
                     return False
+                continue
+
+            num_steps = int(dist / step_size)  # Number of interpolation steps
+
+            for j in range(num_steps):
+                interpolation = float(j) / num_steps
+                x = start[0] * (1 - interpolation) + end[0] * interpolation
+                y = start[1] * (1 - interpolation) + end[1] * interpolation
+                waypoints.append((x, y))
+
+        # Check all waypoints for validity
+        for w in waypoints:
+            if not self.is_valid(w):
+                return False
+
+        # Ensure the first and last waypoints are checked
+        if len(path) > 0 and not self.is_valid(path[0]):
+            return False
+        if len(path) > 0 and not self.is_valid(path[-1]):
+            return False
+
         return True
+
+
+    # def check_path(self, path):
+    #     step_size = 0.5 * self.distance
+    #     for i in range(len(path) - 1):
+    #         start = np.array(path[i])
+    #         end = np.array(path[i+1])
+    #         vec = end - start
+    #         dist = np.linalg.norm(vec)
+    #         if dist == 0:
+    #             continue
+    #         num_steps = int(np.ceil(dist / step_size))
+    #         for t in np.linspace(0, 1, num_steps + 1):
+    #             current = start + t * vec
+    #             if not self.is_valid(current):
+    #                 return False
+    #     return True
 
 
     # Transform position with respect the map origin to cell coordinates
@@ -141,7 +180,7 @@ class Planner:
         self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 5
+        turtlebot_size = 50
         inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
