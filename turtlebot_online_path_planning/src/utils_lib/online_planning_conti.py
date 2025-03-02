@@ -180,7 +180,7 @@ class Planner:
         self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 50
+        turtlebot_size = 0.2
         inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 

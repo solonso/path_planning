@@ -101,21 +101,46 @@ class OnlinePlanner:
     #         # print("Map received!")
 
     #     else:
-    #         print("Map not received") 
+    #         print("Map not received")
+    # 
     def get_gridmap(self, gridmap):
+        # Avoid updating the map too frequently (change '1' if necessary)
         if (gridmap.header.stamp - self.last_map_time).to_sec() > 1:            
             self.last_map_time = gridmap.header.stamp
+
+            # Update the State Validity Checker
             env = np.array(gridmap.data).reshape(gridmap.info.height, gridmap.info.width).T
             origin = [gridmap.info.origin.position.x, gridmap.info.origin.position.y]
             self.svc.set(env, gridmap.info.resolution, origin)
 
-            if self.path and len(self.path) > 0:
+            # If the robot is following a path, check if it is still valid
+            if self.path is not None and len(self.path) > 0:
+
+                # Create total_path by adding the current position to the rest of waypoints
                 total_path = [self.current_pose[0:2]] + self.path
-                # Corrected method name to check_path
+
+                # Check total_path validity. If total_path is not valid, replan
                 if not self.svc.check_path(total_path):
-                    rospy.logerr("Path is not valid anymore")
+                    rospy.logerr("Current path is not valid")
                     self.path = []
                     self.plan()
+                else:
+                    rospy.logwarn("Current path is valid")
+ 
+    # def get_gridmap(self, gridmap):
+    #     if (gridmap.header.stamp - self.last_map_time).to_sec() > 1:            
+    #         self.last_map_time = gridmap.header.stamp
+    #         env = np.array(gridmap.data).reshape(gridmap.info.height, gridmap.info.width).T
+    #         origin = [gridmap.info.origin.position.x, gridmap.info.origin.position.y]
+    #         self.svc.set(env, gridmap.info.resolution, origin)
+
+    #         if self.path and len(self.path) > 0:
+    #             total_path = [self.current_pose[0:2]] + self.path
+    #             # Corrected method name to check_path
+    #             if not self.svc.check_path(total_path):
+    #                 rospy.logerr("Path is not valid anymore")
+    #                 self.path = []
+    #                 self.plan()
     # Goal callback: Get new goal from /move_base_simple/goal topic published by rviz 
     # and computes a plan to it using self.plan() method
     def get_goal(self, goal):
