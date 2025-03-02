@@ -177,7 +177,7 @@ class Planner:
         self.goal = goal
         self.start = start
         self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
-        self.expand_obstacle()
+        # self.expand_obstacl<e()
     
     def expand_obstacle(self):
         turtlebot_size = 0.2
