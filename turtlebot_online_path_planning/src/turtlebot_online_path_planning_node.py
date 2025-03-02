@@ -42,7 +42,10 @@ class OnlinePlanner:
         # Maximum linear velocity control action                   
         self.v_max = 1
         # Maximum angular velocity control action               
-        self.w_max = 1                
+        self.w_max = 1   
+        # self.v_max = 0.15
+        # self.w_max = 0.3                
+        # self.distance_threshold = 0.2             
 
         # PUBLISHERS
         # Publisher for sending velocity commands to the robot
@@ -138,7 +141,7 @@ class OnlinePlanner:
         # goal = (int(self.goal[0]),int(self.goal[1]))
         # self.path = compute_path(current,goal,self.svc,max_iterations=1000)
         computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
-        self.path =computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
+        self.path = computed_path# [self.svc.__map_to_position__(p) for p in computed_path]
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
         if len(self.path) == 0:
@@ -149,7 +152,7 @@ class OnlinePlanner:
                 print("Planning failed. Retrying...")
                 # Retry planning
                 computed_path= compute_path(start_p=current, goal_p=self.goal, state_validity_checker=self.svc, dominion=self.dominion, max_iterations=1000)#compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
-                self.path = [self.svc.__map_to_position__(p) for p in computed_path]
+                self.path = computed_path#[self.svc.__map_to_position__(p) for p in computed_path]
         if len(self.path) == 0:
             print("Path not found!")
         else:

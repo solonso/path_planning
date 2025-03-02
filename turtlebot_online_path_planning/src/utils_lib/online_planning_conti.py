@@ -1,5 +1,6 @@
 import numpy as np
 from tqdm import tqdm
+import copy 
 
 def wrap_angle(angle):
     return (angle + ( 2.0 * np.pi * np.floor( ( np.pi - angle ) / ( 2.0 * np.pi ) ) ) )
@@ -61,43 +62,59 @@ class StateValidityChecker:
         return True
 
     # Given a path, returs true if the path is not in collision and false othewise.
-    def check_path(self, path):
+    # def check_path(self, path):
 
-        # TODO: Discretize the positions between 2 waypoints with an step_size = 2*self.distance
-        # TODO: for each point check if `is_valid``. If only one element is not valid return False, otherwise True.
+    #     # TODO: Discretize the positions between 2 waypoints with an step_size = 2*self.distance
+    #     # TODO: for each point check if `is_valid``. If only one element is not valid return False, otherwise True.
 
-        step_size = 0.5 * self.distance
+    #     step_size = 0.5 * self.distance
         
-        # Discretize the path
-        for i in range(len(path) - 1):
-            start = np.array(path[i])   # Convert the start position to a numpy array
-            end = np.array(path[i+1])   # Convert the end position
-            vec = end - start           # the vector between the two points 
-            dist = np.linalg.norm(vec)
+    #     # Discretize the path
+    #     for i in range(len(path) - 1):
+    #         start = np.array(path[i])   # Convert the start position to a numpy array
+    #         end = np.array(path[i+1])   # Convert the end position
+    #         vec = end - start           # the vector between the two points 
+    #         dist = np.linalg.norm(vec)
 
-            if dist == 0:  # Handle identical points
-                continue
+    #         if dist == 0:  # Handle identical points
+    #             continue
 
-            direction = (vec / dist) *step_size # Normalized direction vector
+    #         direction = (vec / dist) *step_size # Normalized direction vector
 
-            current = start.copy()
-            remaining_dist = dist
+    #         current = start.copy()
+    #         remaining_dist = dist
 
-            # Check points along the segment
-            while remaining_dist > step_size:
-                current += list(map(int, direction))
-                if not self.is_valid(current.tolist()):
-                    return False
-                remaining_dist -= step_size
+    #         # Check points along the segment
+    #         while remaining_dist > step_size:
+    #             current += list(map(int, direction))
+    #             if not self.is_valid(current.tolist()):
+    #                 return False
+    #             remaining_dist -= step_size
 
-             # Explicitly check the endpoint
-            if not self.is_valid(end.tolist()):
-                return False
+    #          # Explicitly check the endpoint
+    #         if not self.is_valid(end.tolist()):
+    #             return False
             
-        # Check the first waypoint
-        if len(path) > 0 and not self.is_valid(path[0]):
-            return False
+    #     # Check the first waypoint
+    #     if len(path) > 0 and not self.is_valid(path[0]):
+    #         return False
         
+    #     return True
+
+    def check_path(self, path):
+        step_size = 0.5 * self.distance
+        for i in range(len(path) - 1):
+            start = np.array(path[i])
+            end = np.array(path[i+1])
+            vec = end - start
+            dist = np.linalg.norm(vec)
+            if dist == 0:
+                continue
+            num_steps = int(np.ceil(dist / step_size))
+            for t in np.linspace(0, 1, num_steps + 1):
+                current = start + t * vec
+                if not self.is_valid(current):
+                    return False
         return True
 
 
@@ -121,9 +138,29 @@ class Planner:
         self.goal = goal
         self.start = start
         self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
+        self.expand_obstacle()
+    
+    def expand_obstacle(self):
+        turtlebot_size = 0.25
+        inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
+        # Expand the obstacles in the map
+        grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
+        # For each pixel in the map
+        for i in range(self.svc.map.shape[0]): 
+            for j in range(self.svc.map.shape[1]):
+                # if pixel is obstacle
+                if self.svc.map[i,j]==100:
+                    # for each neighbor of the pixel
+                    for k in range(-inflation_pixels,inflation_pixels):
+                        for l in range(-inflation_pixels,inflation_pixels):
+                            # check neighbor is in the map
+                            if i+k>=0 and i+k<self.svc.map.shape[0] and j+l>=0 and j+l<self.svc.map.shape[1]:
+                                # make naighbor an 
+                                grid[i+k,j+l]=100
+        print("Obstacle expanded")
+        #re assign the expanded grid to the map
+        self.svc.map = grid
 
-    
-    
     def compute_path(self, q_goal):
         q_goal = np.array(q_goal)
         for _ in tqdm(range(self.max_iter)):
@@ -170,10 +207,10 @@ class Planner:
                     # Reconstruct and validate full path
                     total_path = self.reconstruct_path(goal_node)
                     
-                    return total_path
-                    # if self.svc.check_path(total_path):
-                    #     # Smooth path using your method
-                    #     return self.smooth_path(total_path, self.start, q_goal)
+                    # return total_path
+                    if self.svc.check_path(total_path):
+                        # Smooth path using your method
+                        return self.smooth_path(total_path, self.start, q_goal)
         
         raise ValueError("Path not found\n")
 
@@ -221,9 +258,20 @@ class Planner:
         if np.random.random() < self.p:
             return (self.goal[0], self.goal[1])
         else:
-            x = np.random.uniform(self.dominion[0], self.dominion[1]) #minimum and maximum of x
-            y = np.random.uniform(self.dominion[2], self.dominion[3]) #mnimum and maximum of y
-            return (x, y)
+            while True:
+                # Sample a continuous point within the dominion bounds
+                x = np.random.uniform(self.dominion[0], self.dominion[1])  # min_x to max_x
+                y = np.random.uniform(self.dominion[2], self.dominion[3])  # min_y to max_y
+
+                # Convert the continuous position to map grid indices
+                map_idx = self.svc.__position_to_map__([x, y])
+                
+                # Check if the indices are within the bounds of the map array
+                if (0 <= map_idx[0] < self.svc.map.shape[0]) and (0 <= map_idx[1] < self.svc.map.shape[1]):
+                    # Check if the cell is free (assuming free cells are marked with 0)
+                    if self.svc.map[map_idx] == 0:
+                        return (x, y)
+
 
     #Done 2
     def nearest_vertex(self, q_rand):
@@ -262,7 +310,7 @@ class Planner:
         direction_unit = direction / dist
 
         q_new = q_near_np + direction_unit * step
-        return np.array([int(q_new[0]), int(q_new[1])])
+        return np.array([(q_new[0]), (q_new[1])])
     
     #Done 4
     def reconstruct_path(self, goal_node):
@@ -358,7 +406,7 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
         state_validity_checker=state_validity_checker,
         max_iterations=max_iterations,
         dominion=dominion,
-        dq=3,
+        dq=1,
         p=0.2
     )
 
@@ -399,7 +447,7 @@ def move_to_point(current, goal, Kv=0.5, Kw=0.5):
         w = Kw * angle_diff
         v = 0.0
     else:
-        distance = np.hypot(dx, dy)
+        distance = (dx**2 + dy**2) ** 0.5
         v = Kv * distance
         w = 0.0
     return v, w
