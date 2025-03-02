@@ -141,7 +141,7 @@ class Planner:
         self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 0.25
+        turtlebot_size = 5
         inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
@@ -438,16 +438,22 @@ def move_to_point(current, goal, Kv=0.5, Kw=0.5):
     # This function should return only  linear velocity (v) and angular velocity (w)
     
     # return v, w
-    dx = goal[0] - current[0]
-    dy = goal[1] - current[1]
-    target_angle = np.arctan2(dy, dx)
-    current_angle = current[2]
-    angle_diff = wrap_angle(target_angle - current_angle)
-    if abs(angle_diff) > 0.1:
-        w = Kw * angle_diff
-        v = 0.0
-    else:
-        distance = (dx**2 + dy**2) ** 0.5
-        v = Kv * distance
-        w = 0.0
-    return v, w
+    # dx = goal[0] - current[0]
+    # dy = goal[1] - current[1]
+    # target_angle = np.arctan2(dy, dx)
+    # current_angle = current[2]
+    # angle_diff = wrap_angle(target_angle - current_angle)
+    # if abs(angle_diff) > 0.1:
+    #     w = Kw * angle_diff
+    #     v = 0.0
+    # else:
+    #     distance = (dx**2 + dy**2) ** 0.5
+    #     v = Kv * distance
+    #     w = 0.0
+    # return v, w
+    psi_d = np.arctan2(goal[1] - current[1], goal[0] - current[0])  
+    w_d = Kw * wrap_angle(psi_d - current[2])
+    v_d = 0
+    if abs(w_d) < 0.05: 
+        v_d = Kv * np.linalg.norm(goal - current[0:2])
+    return v_d, w_d

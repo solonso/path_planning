@@ -36,13 +36,13 @@ class OnlinePlanner:
 
         # CONTROLLER PARAMETERS
         # Proportional linear velocity controller gain
-        self.Kv = 0.5
+        self.Kv = 2
         # Proportional angular velocity controller gain                   
-        self.Kw = 0.5
+        self.Kw = 3
         # Maximum linear velocity control action                   
-        self.v_max = 1
+        self.v_max = 0.15
         # Maximum angular velocity control action               
-        self.w_max = 1   
+        self.w_max = 0.3   
         # self.v_max = 0.15
         # self.w_max = 0.3                
         # self.distance_threshold = 0.2             
@@ -165,23 +165,47 @@ class OnlinePlanner:
 
     # This method is called every 0.1s. It computes the velocity comands in order to reach the 
     # next waypoint in the path. It also sends zero velocity commands if there is no active path.
+
     def controller(self, event):
+        v = 0
+        w = 0
         if len(self.path) > 0:
-            if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0][0:2])) < 0.3:
-                self.path.pop(0)
+
+            # TODO: If current waypoint is reached with some tolerance (0.1) move to the next waypoint.
+            if np.linalg.norm(self.path[0] - self.current_pose[0:2]) < 0.1:  
+
+                del self.path[0]
+
+                # If it was the last waypoint in the path show a message indicating it   
                 if len(self.path) == 0:
-                    print("Goal reached!")
-                    self.__send_commnd__(0, 0)  # Stop smoothly
-                    return
+                    self.goal = None
+                    print("Final position reached!")
+                    
+            else: # TODO: Compute velocities using controller function in utils_lib (online_planning)
+                v,w = move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+        else:
+            pass
+        # # Publish velocity commands
+        self.__send_commnd__(v, w)
 
-            # Compute velocities smoothly
-            v, w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
+
+    # def controller(self, event):
+    #     if len(self.path) > 0:
+    #         if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0][0:2])) < 0.3:
+    #             self.path.pop(0)
+    #             if len(self.path) == 0:
+    #                 print("Goal reached!")
+    #                 self.__send_commnd__(0, 0)  # Stop smoothly
+    #                 return
+
+    #         # Compute velocities smoothly
+    #         v, w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
             
-            # Apply velocity smoothing (e.g., simple low-pass filtering)
-            v = 0.9 * v + 0.1 * v  # Adjust weight for smoothing
-            w = 0.9 * w + 0.1 * w
+    #         # Apply velocity smoothing (e.g., simple low-pass filtering)
+    #         v = 0.9 * v + 0.1 * v  # Adjust weight for smoothing
+    #         w = 0.9 * w + 0.1 * w
 
-            self.__send_commnd__(v, w)
+    #         self.__send_commnd__(v, w)
 
   
   
