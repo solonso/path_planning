@@ -143,16 +143,29 @@ class OnlinePlanner:
     #                 self.plan()
     # Goal callback: Get new goal from /move_base_simple/goal topic published by rviz 
     # and computes a plan to it using self.plan() method
+    # def get_goal(self, goal):
+    #     print("New goal received: ", goal)
+    #     if self.svc.there_is_map:
+    #         # TODO: Store goal (x,y) as a numpy aray in self.goal var and print it 
+    #         self.goal = np.array([(goal.pose.position.x), (goal.pose.position.y)])#self.svc.__position_to_map__(np.array([(goal.pose.position.x), (goal.pose.position.y)]))
+    #         # new_goal = self.svc.__map_to_position__(np.array(self.goal))
+    #         # self.goal = [goal.pose.position.x,goal.pose.position.y]
+    #         print("Goal:",goal)
+    #         # Plan a new path to self.goal
+    #         self.plan()
+
     def get_goal(self, goal):
-        print("New goal received: ", goal)
         if self.svc.there_is_map:
-            # TODO: Store goal (x,y) as a numpy aray in self.goal var and print it 
-            self.goal = np.array([(goal.pose.position.x), (goal.pose.position.y)])#self.svc.__position_to_map__(np.array([(goal.pose.position.x), (goal.pose.position.y)]))
-            # new_goal = self.svc.__map_to_position__(np.array(self.goal))
-            # self.goal = [goal.pose.position.x,goal.pose.position.y]
-            print("Goal:",goal)
-            # Plan a new path to self.goal
-            self.plan()
+            # Store goal (x, y) as a numpy array
+            self.goal = np.array([goal.pose.position.x, goal.pose.position.y])
+            print("Received new goal:", self.goal)
+
+            # Check if the goal is valid before planning
+            if self.svc.is_valid(self.goal):
+                self.plan()  # Plan a new path to self.goal
+            else:
+                print("Goal is not valid")
+
 
 
     # Solve plan from current position to self.goal. 
