@@ -30,16 +30,12 @@ class StateValidityChecker:
         self.resolution = resolution
         self.origin = np.array(origin)
         self.there_is_map = True
-
-        #setting the height and width of the map
-        # self.shape_x  = data.shape[0] #Height ie the row grid
-        # self.shape_y = data.shape[1]  #Width ie the coulmn grid
     
     # Given a pose, returs true if the pose is not in collision and false othewise.
     def is_valid(self, pose):
         coord_robo_pos = self.__position_to_map__(pose)
         
-        # Get dimensions from map array itself
+        # Get dimensions from map array
         max_x, max_y = self.map.shape
         
         cells_to_check = int(self.distance / self.resolution)
@@ -53,67 +49,27 @@ class StateValidityChecker:
                 if x < 0 or x >= max_x or y < 0 or y >= max_y:
                     return self.is_unknown_valid  # Handle out-of-bounds as unknown
                 
-                cell_value = self.map[x, y]  # Fixed typo from 'map' to 'self.map'
+                cell_value = self.map[x, y]
                 
-                if cell_value == 100:    # Occupied
+                if cell_value == 100:    # Occupied cell
                     return False
-                if cell_value == -1:     # Unknown
+                if cell_value == -1:     # Unknown cell
                     return self.is_unknown_valid
                     
         return True
 
     # Given a path, returs true if the path is not in collision and false othewise.
-    # def check_path(self, path):
-
-    #     # TODO: Discretize the positions between 2 waypoints with an step_size = 2*self.distance
-    #     # TODO: for each point check if `is_valid``. If only one element is not valid return False, otherwise True.
-
-    #     step_size = 0.5 * self.distance
-        
-    #     # Discretize the path
-    #     for i in range(len(path) - 1):
-    #         start = np.array(path[i])   # Convert the start position to a numpy array
-    #         end = np.array(path[i+1])   # Convert the end position
-    #         vec = end - start           # the vector between the two points 
-    #         dist = np.linalg.norm(vec)
-
-    #         if dist == 0:  # Handle identical points
-    #             continue
-
-    #         direction = (vec / dist) *step_size # Normalized direction vector
-
-    #         current = start.copy()
-    #         remaining_dist = dist
-
-    #         # Check points along the segment
-    #         while remaining_dist > step_size:
-    #             current += list(map(int, direction))
-    #             if not self.is_valid(current.tolist()):
-    #                 return False
-    #             remaining_dist -= step_size
-
-    #          # Explicitly check the endpoint
-    #         if not self.is_valid(end.tolist()):
-    #             return False
-            
-    #     # Check the first waypoint
-    #     if len(path) > 0 and not self.is_valid(path[0]):
-    #         return False
-        
-    #     return True
-
-
     def check_path(self, path, step_size=0.02):
         waypoints = []  # Store interpolated points
 
-        # Discretize the path
+        # Discretizing the path
         for i in range(len(path) - 1):
             start = np.array(path[i])  
             end = np.array(path[i + 1])  
             vec = end - start          
             dist = np.linalg.norm(vec)
 
-            if dist == 0:  # Ensure identical waypoints are checked
+            if dist == 0:  # Ensuring identical waypoints are checked
                 if not self.is_valid(start.tolist()):
                     return False
                 continue
@@ -126,36 +82,18 @@ class StateValidityChecker:
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
                 waypoints.append((x, y))
 
-        # Check all waypoints for validity
+        # Checking all waypoints for validity
         for w in waypoints:
             if not self.is_valid(w):
                 return False
 
-        # Ensure the first and last waypoints are checked
+        # Ensuring the first and last waypoints are checked
         if len(path) > 0 and not self.is_valid(path[0]):
             return False
         if len(path) > 0 and not self.is_valid(path[-1]):
             return False
 
         return True
-
-
-    # def check_path(self, path):
-    #     step_size = 0.5 * self.distance
-    #     for i in range(len(path) - 1):
-    #         start = np.array(path[i])
-    #         end = np.array(path[i+1])
-    #         vec = end - start
-    #         dist = np.linalg.norm(vec)
-    #         if dist == 0:
-    #             continue
-    #         num_steps = int(np.ceil(dist / step_size))
-    #         for t in np.linspace(0, 1, num_steps + 1):
-    #             current = start + t * vec
-    #             if not self.is_valid(current):
-    #                 return False
-    #     return True
-
 
     # Transform position with respect the map origin to cell coordinates
     def __position_to_map__(self, pose):
@@ -177,10 +115,10 @@ class Planner:
         self.goal = goal
         self.start = start
         self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
-        # self.expand_obstacl<e()
+        #self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 0.2
+        turtlebot_size = 0.1
         inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
@@ -203,18 +141,18 @@ class Planner:
     def compute_path(self, q_goal):
         q_goal = np.array(q_goal)
         for _ in tqdm(range(self.max_iter)):
-            # Get valid random point using your method
+            # Get valid random point
             q_rand = self.find_valid_random_point()
             
-            # Find nearest node using your nearest_vertex method
+            # Finding nearest node
             q_near = self.nearest_vertex(q_rand)
             
-            # Steer towards random point using your method
+            # Steer towards random point
             q_new = self.steer(q_near['point'], q_rand)
             
-            # Check path validity using your method
+            # Check path validity
             if self.check_segment(q_new, q_near['point']):
-                # Find nearby nodes using your method
+                # Find nearby nodes
                 near_nodes = self.find_near_nodes(q_new, max_dist=4.0)
                 
                 # Initialize cost through nearest node
@@ -232,7 +170,7 @@ class Planner:
                 # Add new node to tree with optimal parent
                 new_node = self.add_new_node(q_new, q_new_parent, min_cost)
                 
-                # Rewire tree using your method
+                # TODO:Rewire tree 
                 # self.rewire(new_node, near_nodes)
                 
                 # Check goal proximity
@@ -248,7 +186,7 @@ class Planner:
                     
                     # return total_path
                     if self.svc.check_path(total_path):
-                        # Smooth path using your method
+                        # Smooth path
                         return self.smooth_path(total_path, self.start, q_goal)
         
         raise ValueError("Path not found\n")
@@ -310,8 +248,7 @@ class Planner:
                     # Check if the cell is free (assuming free cells are marked with 0)
                     if self.svc.map[map_idx] == 0:
                         return (x, y)
-
-
+                    
     #Done 2
     def nearest_vertex(self, q_rand):
         min_dist = np.inf
@@ -393,12 +330,6 @@ class Planner:
     def check_segment(self, q_new, q_near):
         return self.svc.check_path([q_new, q_near])
 
-    # def find_near_nodes(self, new_point, max_dist):
-    #     near = []
-    #     for node in self.nodes:
-    #         if np.linalg.norm(new_point - node['point'][:2]) <= max_dist:
-    #             near.append(node)
-    #     return near
     def find_near_nodes(self, new_point, max_dist):
         near = []
         new_point_arr = np.array(new_point)  # Convert new_point to a NumPy array
@@ -475,21 +406,6 @@ def move_to_point(current, goal, Kv=0.5, Kw=0.5):
     # To avoid strange curves, first correct the orientation and then the distance. 
     # Hint: use wrap_angle function to maintain yaw in [-pi, pi]
     # This function should return only  linear velocity (v) and angular velocity (w)
-    
-    # return v, w
-    # dx = goal[0] - current[0]
-    # dy = goal[1] - current[1]
-    # target_angle = np.arctan2(dy, dx)
-    # current_angle = current[2]
-    # angle_diff = wrap_angle(target_angle - current_angle)
-    # if abs(angle_diff) > 0.1:
-    #     w = Kw * angle_diff
-    #     v = 0.0
-    # else:
-    #     distance = (dx**2 + dy**2) ** 0.5
-    #     v = Kv * distance
-    #     w = 0.0
-    # return v, w
     psi_d = np.arctan2(goal[1] - current[1], goal[0] - current[0])  
     w_d = Kw * wrap_angle(psi_d - current[2])
     v_d = 0
