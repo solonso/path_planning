@@ -80,6 +80,14 @@ class StateValidityChecker:
                 interpolation = float(j) / num_steps
                 x = start[0] * (1 - interpolation) + end[0] * interpolation
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
+                x_cell, y_cell = self.__position_to_map__((x, y))
+                for xc in range(x_cell - 2, x_cell + 3):
+                    for yc in range(y_cell - 2, y_cell + 3):
+                        if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
+                            continue
+                        if self.map[xc, yc] == 100:
+                            return False
+
                 waypoints.append((x, y))
 
         # Checking all waypoints for validity
@@ -115,10 +123,10 @@ class Planner:
         self.goal = goal
         self.start = start
         self.nodes = [{'point': np.array(self.start)[:2], 'parent': None, 'cost' : 0}]
-        #self.expand_obstacle()
+        # self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 0.1
+        turtlebot_size = 0.18
         inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
@@ -187,7 +195,9 @@ class Planner:
                     # return total_path
                     if self.svc.check_path(total_path):
                         # Smooth path
-                        return self.smooth_path(total_path, self.start, q_goal)
+                        smth_path = self.smooth_path(total_path, self.start, q_goal)
+                        if self.svc.check_path(smth_path):
+                            return smth_path
         
         raise ValueError("Path not found\n")
 
