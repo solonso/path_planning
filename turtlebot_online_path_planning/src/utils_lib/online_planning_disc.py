@@ -196,7 +196,7 @@ def compute_path(start_p, goal_p,smooth_path, state_validity_checker, max_iterat
 
     # TODO: Plan a path from start_p to goal_p inside dominiont using a Planner Object and the 
     # StateValidityChecker Object previously defined.
-    planner = Planner(start_p, goal_p, state_validity_checker, max_iterations=max_iterations)
+    planner = Disc_Planner(start_p, goal_p, state_validity_checker, max_iterations=max_iterations)
     planned_path = planner.compute_path(start_p, goal_p,smooth_path=False)
     planned_path = [[node.x, node.y] for node in planned_path ]
     # state_validity_checker.check_path(planned_path)

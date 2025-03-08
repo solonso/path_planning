@@ -89,11 +89,11 @@ class OnlinePlanner:
 
                 # Check total_path validity. If total_path is not valid, replan
                 if not self.svc.check_path(total_path):
-                    rospy.logerr("Current path is not valid")
+                    rospy.logwarn("Current path is not valid")
                     self.path = []
                     self.plan()
                 else:
-                    rospy.logwarn("Current path is valid")
+                    rospy.loginfo("Current path is valid")
  
     def get_goal(self, goal):
         if self.svc.there_is_map:

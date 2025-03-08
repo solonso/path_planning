@@ -10,7 +10,7 @@ from geometry_msgs.msg import Point
 from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped
-from utils_lib.online_planning_disc import StateValidityChecker, Planner, move_to_point, compute_path
+from utils_lib.online_planning_disc import StateValidityChecker, Disc_Planner, move_to_point, compute_path
 
 # from ..src.utils_lib.online_planning import StateValidityChecker, move_to_point, compute_path
 
@@ -67,34 +67,34 @@ class OnlinePlanner:
         self.current_pose = np.array([int(odom.pose.pose.position.x), 
                                       int(odom.pose.pose.position.y), 
                                       yaw])
-        print("New pose received: ", self.current_pose )
+        # print("New pose received: ", self.current_pose )
 
     # Map callback: Gets the latest occupancy map published by Octomap server and update 
     # the state validity checker
     def get_gridmap(self, gridmap):
-      
-        # To avoid map update too often (change value '1' if necessary)
+        # Avoid updating the map too frequently (change '1' if necessary)
         if (gridmap.header.stamp - self.last_map_time).to_sec() > 1:            
             self.last_map_time = gridmap.header.stamp
 
-            # Update State Validity Checker
+            # Update the State Validity Checker
             env = np.array(gridmap.data).reshape(gridmap.info.height, gridmap.info.width).T
             origin = [gridmap.info.origin.position.x, gridmap.info.origin.position.y]
             self.svc.set(env, gridmap.info.resolution, origin)
+
             # If the robot is following a path, check if it is still valid
-            if len(self.path) > 0:
-                print("Map received!")
+            if self.path is not None and len(self.path) > 0:
 
-                # create total_path adding the current position to the rest of waypoints in the path
+                # Create total_path by adding the current position to the rest of waypoints
                 total_path = [self.current_pose[0:2]] + self.path
-                # TODO: check total_path validity. If total_path is not valid replan
-                if not self.svc.check_path(total_path):
-                    print("Path invalid, replanning...")
-                    self.plan()
-            # print("Map received!")
 
-        else:
-            print("Map not received") 
+                # Check total_path validity. If total_path is not valid, replan
+                if not self.svc.check_path(total_path):
+                    rospy.logwarn("Current path is not valid")
+                    self.path = []
+                    self.plan()
+                else:
+                    rospy.loginfo("Current path is valid")
+ 
     # Goal callback: Get new goal from /move_base_simple/goal topic published by rviz 
     # and computes a plan to it using self.plan() method
     def get_goal(self, goal):
@@ -233,6 +233,7 @@ class OnlinePlanner:
 # MAIN FUNCTION
 if __name__ == '__main__':
     rospy.init_node('turtlebot_online_path_planning_node')   
-    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/cmd_vel', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
+    node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
     # Run forever
     rospy.spin()
+

@@ -81,8 +81,8 @@ class StateValidityChecker:
                 x = start[0] * (1 - interpolation) + end[0] * interpolation
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
                 x_cell, y_cell = self.__position_to_map__((x, y))
-                for xc in range(x_cell - 2, x_cell + 3):
-                    for yc in range(y_cell - 2, y_cell + 3):
+                for xc in range(x_cell - 4, x_cell + 4):
+                    for yc in range(y_cell - 4, y_cell + 4):
                         if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
                             continue
                         if self.map[xc, yc] == 100:
@@ -234,7 +234,7 @@ class Planner:
             # Avoid infinite loops
             counter += 1
             if counter >= max_iterations:
-                print("Max iterations reached")
+                # print("Max iterations reached")
                 return path  # Fallback to original path
 
         smooth.reverse()  # Reverse to start-to-goal order
@@ -366,7 +366,7 @@ class Planner:
     def is_close(self, a, b, tol=0.01):
         if a is None or b is None:
             return False
-        print(f"Checking proximity: {np.linalg.norm(np.array(a)-np.array(b)) <= tol}")
+        # print(f"Checking proximity: {np.linalg.norm(np.array(a)-np.array(b)) <= tol}")
         return np.linalg.norm(np.array(a)-np.array(b)) <= tol
 
 
