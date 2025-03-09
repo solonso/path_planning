@@ -61,98 +61,49 @@ class StateValidityChecker:
                     return self.is_unknown_valid
                     
         return True
-    # def is_valid(self, pose): 
-
-    #     # TODO: convert world robot position to map coordinates using method __position_to_map__
-    #     # TODO: check occupancy of the vicinity of a robot position (indicated by self.distance atribute). 
-    #     # Return True if free, False if occupied and self.is_unknown_valid if unknown. 
-    #     # If checked position is outside the map bounds consider it as unknown.
-    #     pass
-
-    # def is_valid(self, pose):
-
-    #     coord_robo_pos = self.__position_to_map__(pose)#, self.origin, self.resolution, self.shape
-        
-    #     # Calculate the number of cells to check around the robot
-    #     cells_to_check = int(self.distance / self.resolution)
-        
-    #     # Check the surrounding cellss
-    #     for i in range(-cells_to_check, cells_to_check + 1):
-    #         for j in range(-cells_to_check, cells_to_check + 1):
-    #             x = coord_robo_pos[0] + i
-    #             y = coord_robo_pos[1] + j
-                
-    #             # Check if the cell is within the map boundaries
-    #             if x < 0 or x >= self.map.shape[0] or y < 0 or y >= self.map.shape[1]:
-    #                 return False
-                
-    #             if self.map[x, y] == -1:
-    #                 return self.is_unknown_valid
-                
-    #             # Check if the cell is occupied
-    #             if self.map[x, y] == 100:
-    #                 return False
-        
-    #     return True    
-
-    # Given a path, returs true if the path is not in collision and false othewise.
-    # def check_path(self, path):
-
-    #     # TODO: Discretize the positions between 2 waypoints with an step_size = 2*self.distance
-    #     # TODO: for each point check if `is_valid``. If only one element is not valid return False, otherwise True.
-    #     print("checking path\n")
-    #     step_size = 2 * self.distance
-
-    #     for i in range(len(path) - 1):
-    #         start = np.array([path[i][0],path[i][1]])
-    #         end = np.array([path[i + 1][0],path[i + 1][1]])
-    #         diff = end - start
-    #         distance = np.linalg.norm(diff)
- 
-    #         num_points = int(distance / step_size) 
-    #         points_tbv = np.linspace(start, end, num_points)
-    #         for int_point in points_tbv:  #int_point->intermediate point
-    #             if not self.is_valid(int_point):
-    #                 return False
-    #     return True
     
-    def check_path(self, path):
+    def check_path(self, path, step_size=0.02):
+        waypoints = []  # Store interpolated points
 
-        # TODO: Discretize the positions between 2 waypoints with an step_size = 2*self.distance
-        # TODO: for each point check if `is_valid``. If only one element is not valid return False, otherwise True.
-
-        step_size = 0.5 * self.distance
-        
-        # Discretize the path
+        # Discretizing the path
         for i in range(len(path) - 1):
-            start = np.array(path[i])   # Convert the start position to a numpy array
-            end = np.array(path[i+1])   # Convert the end position
-            vec = end - start           # the vector between the two points 
+            start = np.array(path[i])  
+            end = np.array(path[i + 1])  
+            vec = end - start          
             dist = np.linalg.norm(vec)
 
-            if dist == 0:  # Handle identical points
+            if dist == 0:  # Ensuring identical waypoints are checked
+                if not self.is_valid(start.tolist()):
+                    return False
                 continue
 
-            direction = (vec / dist) *step_size # Normalized direction vector
+            num_steps = int(dist / step_size)  # Number of interpolation steps
 
-            current = start.copy()
-            remaining_dist = dist
+            for j in range(num_steps):
+                interpolation = float(j) / num_steps
+                x = start[0] * (1 - interpolation) + end[0] * interpolation
+                y = start[1] * (1 - interpolation) + end[1] * interpolation
+                x_cell, y_cell = self.__position_to_map__((x, y))
+                for xc in range(x_cell - 4, x_cell + 4):
+                    for yc in range(y_cell - 4, y_cell + 4):
+                        if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
+                            continue
+                        if self.map[xc, yc] == 100:
+                            return False
 
-            # Check points along the segment
-            while remaining_dist > step_size:
-                current += list(map(int, direction))
-                if not self.is_valid(current.tolist()):
-                    return False
-                remaining_dist -= step_size
+                waypoints.append((x, y))
 
-             # Explicitly check the endpoint
-            if not self.is_valid(end.tolist()):
+        # Checking all waypoints for validity
+        for w in waypoints:
+            if not self.is_valid(w):
                 return False
-            
-        # Check the first waypoint
+
+        # Ensuring the first and last waypoints are checked
         if len(path) > 0 and not self.is_valid(path[0]):
             return False
-        
+        if len(path) > 0 and not self.is_valid(path[-1]):
+            return False
+
         return True
 
     # Transform position with respect the map origin to cell coordinates
@@ -167,10 +118,10 @@ class StateValidityChecker:
         return xm, ym
     
 # Define Planner class (you can take code from Autonopmous Systems course!)
-class Disc_Planner:
+class Planner:
     def  __init__(self,start, goal, state_validity_checker, max_iterations=100000):
         # define constructor ...
-        self.rrt_planner = RRT(start=start, goal=goal,p=0.2,map=state_validity_checker.map,goal_threshold=0,  max_iter=max_iterations, step_size=10, search_radius=1000)
+        self.rrt_planner = RRT(start=start, goal=goal,p=0.2,map=state_validity_checker.map,goal_threshold=0.2,  max_iter=max_iterations, step_size=10, search_radius=10)
     
     def compute_path(self, q_start, q_goal,smooth_path):
         # Implement RRT algorithm.
@@ -196,8 +147,8 @@ def compute_path(start_p, goal_p,smooth_path, state_validity_checker, max_iterat
 
     # TODO: Plan a path from start_p to goal_p inside dominiont using a Planner Object and the 
     # StateValidityChecker Object previously defined.
-    planner = Disc_Planner(start_p, goal_p, state_validity_checker, max_iterations=max_iterations)
-    planned_path = planner.compute_path(start_p, goal_p,smooth_path=False)
+    planner = Planner(start_p, goal_p, state_validity_checker, max_iterations=max_iterations)
+    planned_path = planner.compute_path(start_p, goal_p,smooth_path=True)
     planned_path = [[node.x, node.y] for node in planned_path ]
     # state_validity_checker.check_path(planned_path)
     # TODO: if solved, return a list with the [x, y] points in the solution path.
@@ -209,21 +160,15 @@ def compute_path(start_p, goal_p,smooth_path, state_validity_checker, max_iterat
     # else:
     #     return []
     
-
-# Controller: Given the current position and the goal position, this function computes the desired 
-# lineal velocity and angular velocity to be applied in order to reah the goal.
 def move_to_point(current, goal, Kv=0.5, Kw=0.5):
-    dx = goal[0] - current[0]
-    dy = goal[1] - current[1]
-    target_angle = np.arctan2(dy, dx)
-    current_angle = current[2]
-    angle_diff = wrap_angle(target_angle-current_angle)
-    if abs(angle_diff) > 0.1:
-        w = Kw * angle_diff
-        v = 0.0
-    else:
-        distance = np.hypot(dx, dy)
-        v = Kv * distance
-        w = 0.0
-    return v, w
-
+    
+    # TODO: Use a proportional controller which sets a velocity command to move from current position to goal (u = Ke)
+    # To avoid strange curves, first correct the orientation and then the distance. 
+    # Hint: use wrap_angle function to maintain yaw in [-pi, pi]
+    # This function should return only  linear velocity (v) and angular velocity (w)
+    psi_d = np.arctan2(goal[1] - current[1], goal[0] - current[0])  
+    w_d = -Kw * wrap_angle(psi_d - current[2])
+    v_d = 0
+    if abs(w_d) < 0.05: 
+        v_d = Kv * np.linalg.norm(goal - current[0:2])
+    return v_d, w_d

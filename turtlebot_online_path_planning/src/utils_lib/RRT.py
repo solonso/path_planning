@@ -32,8 +32,8 @@ class RRT:
                 # if pixel is obstacle
                 if self.map[i,j]==100:
                     # for each neighbor of the pixel
-                    for k in range(-1,5):
-                        for l in range(-1,5):
+                    for k in range(-1,6):
+                        for l in range(-1,6):
                             # check neighbor is in the map
                             if i+k>=0 and i+k<self.map.shape[0] and j+l>=0 and j+l<self.map.shape[1]:
                                 # make naighbor an 

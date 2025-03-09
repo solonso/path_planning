@@ -1,4 +1,4 @@
-    
+#!/usr/bin/python3
 import numpy as np
 import rospy
 import tf
@@ -9,11 +9,10 @@ from visualization_msgs.msg import Marker
 from geometry_msgs.msg import Point
 from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
-from geometry_msgs.msg import PoseStamped
-from utils_lib.online_planning_disc import StateValidityChecker, Disc_Planner, move_to_point, compute_path
-
-# from ..src.utils_lib.online_planning import StateValidityChecker, move_to_point, compute_path
-
+from geometry_msgs.msg import PoseStamped 
+from utils_lib.online_planning_disc import StateValidityChecker, move_to_point, compute_path
+from utils_lib.RRT import RRT 
+from utils_lib.online_planning_disc import Planner
 class OnlinePlanner:
 
     # OnlinePlanner Constructor
@@ -45,13 +44,16 @@ class OnlinePlanner:
 
         # PUBLISHERS
         # Publisher for sending velocity commands to the robot
-        self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=10) # Publisher to cmd_vel_topic
+        self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=1) # Publisher to cmd_vel_topic
         # Publisher for visualizing the path with rviz
         self.marker_pub = rospy.Publisher('/path_marker', Marker, queue_size=1)
         # SUBSCRIBERS
         self.gridmap_sub = rospy.Subscriber(gridmap_topic, OccupancyGrid, self.get_gridmap) # Subscriber to gridmap_topic from Octomap Server  
         self.odom_sub = rospy.Subscriber(odom_topic, Odometry, self.get_odom) # Subscriber to odom_topic  
         self.move_goal_sub = rospy.Subscriber("/move_base_simple/goal", PoseStamped, self.get_goal) # Subscriber to /move_base_simple/goal published by rviz    
+        #flags
+        self.ismoving = False
+        
         # TIMERS
         # Timer for velocity controller
         rospy.Timer(rospy.Duration(0.1), self.controller)
@@ -64,37 +66,25 @@ class OnlinePlanner:
                                                               odom.pose.pose.orientation.w])
 
         # Store current position (x, y, yaw) as a np.array in self.current_pose var.
-        self.current_pose = np.array([int(odom.pose.pose.position.x), 
-                                      int(odom.pose.pose.position.y), 
+        self.current_pose = np.array([(odom.pose.pose.position.x), 
+                                      (odom.pose.pose.position.y), 
                                       yaw])
         # print("New pose received: ", self.current_pose )
 
-    # Map callback: Gets the latest occupancy map published by Octomap server and update 
-    # the state validity checker
     def get_gridmap(self, gridmap):
-        # Avoid updating the map too frequently (change '1' if necessary)
         if (gridmap.header.stamp - self.last_map_time).to_sec() > 1:            
             self.last_map_time = gridmap.header.stamp
-
-            # Update the State Validity Checker
             env = np.array(gridmap.data).reshape(gridmap.info.height, gridmap.info.width).T
             origin = [gridmap.info.origin.position.x, gridmap.info.origin.position.y]
             self.svc.set(env, gridmap.info.resolution, origin)
 
-            # If the robot is following a path, check if it is still valid
-            if self.path is not None and len(self.path) > 0:
-
-                # Create total_path by adding the current position to the rest of waypoints
+            if self.path and len(self.path) > 0:
                 total_path = [self.current_pose[0:2]] + self.path
-
-                # Check total_path validity. If total_path is not valid, replan
+                # Corrected method name to check_path
                 if not self.svc.check_path(total_path):
-                    rospy.logwarn("Current path is not valid")
+                    rospy.logerr("Path is not valid anymore")
                     self.path = []
                     self.plan()
-                else:
-                    rospy.loginfo("Current path is valid")
- 
     # Goal callback: Get new goal from /move_base_simple/goal topic published by rviz 
     # and computes a plan to it using self.plan() method
     def get_goal(self, goal):
@@ -102,7 +92,9 @@ class OnlinePlanner:
         if self.svc.there_is_map:
             # TODO: Store goal (x,y) as a numpy aray in self.goal var and print it 
             self.goal = self.svc.__position_to_map__(np.array([(goal.pose.position.x), (goal.pose.position.y)]))
-            print("Goal:",self.goal)
+            # new_goal = self.svc.__map_to_position__(np.array(self.goal))
+            # self.goal = [goal.pose.position.x,goal.pose.position.y]
+            print("Goal:",goal)
             # Plan a new path to self.goal
             self.plan()
 
@@ -115,22 +107,21 @@ class OnlinePlanner:
         print("Compute new path")
         # TODO: plan a path from self.current_pose to self.goal
         current = self.svc.__position_to_map__(np.array([self.current_pose[0],self.current_pose[1]]))
-        goal = (int(self.goal[0]),int(self.goal[1]))
+        # goal = (int(self.goal[0]),int(self.goal[1]))
         # self.path = compute_path(current,goal,self.svc,max_iterations=1000)
-        # self.path = Planner(start=current, goal=goal, state_validity_checker, dominion=[-10, 10, -10, 10], dq=0.5, p=0.2)
-        # self.path = compute_path(self.current_pose[0:2], self.goal, self.svc, self.dominion, max_iterations=1000)
-        self.path = compute_path(current[0:2], goal, self.svc, self.dominion, max_iterations=1000)
+        computed_path= compute_path(start_p=current, goal_p=self.goal,smooth_path=True,state_validity_checker=self.svc, max_iterations=3000)
+        self.path = [self.svc.__map_to_position__(p) for p in computed_path]
 
         # TODO: If planning fails, consider increasing the planning time, retry the planning a few times, etc.
         if len(self.path) == 0:
             print("Planning failed. Retrying...")
             # Retry planning
-            self.path = compute_path(current[0:2], goal, self.svc, self.dominion, max_iterations=1000)
+            self.path = compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=2000)
             if len(self.path) == 0:
                 print("Planning failed. Retrying...")
                 # Retry planning
-                self.path = compute_path(current[0:2], self.goal, self.svc, self.dominion, max_iterations=1000)
-
+                computed_path= compute_path(self.current_pose[0:2], self.goal, self.svc.map, self.svc, max_iterations=3000)
+                self.path = [self.svc.__map_to_position__(p) for p in computed_path]
         if len(self.path) == 0:
             print("Path not found!")
         else:
@@ -138,7 +129,7 @@ class OnlinePlanner:
             # Publish plan marker to visualize in rviz
             self.publish_path()
             # remove initial waypoint in the path (current pose is already reached)
-            del self.path[0]                 
+            del self.path[0]                    
         
 
     # This method is called every 0.1s. It computes the velocity comands in order to reach the 
@@ -147,22 +138,23 @@ class OnlinePlanner:
         v = 0
         w = 0
         if len(self.path) > 0:
-            print("controller called",self.path)
-            if np.linalg.norm(np.array(self.current_pose[0:2]) - np.array(self.path[0])) < 1: # TODO: If current waypoint is reached with some tolerance move to the next waypoint. 
-                self.current_pose = self.path[0]
-                self.path.pop(0)
 
-                # If it was the last waypoint in the path show a message indicating it 
+            # TODO: If current waypoint is reached with some tolerance (0.1) move to the next waypoint.
+            if np.linalg.norm(self.path[0] - self.current_pose[0:2]) < 0.1:  
+
+                del self.path[0]
+
+                # If it was the last waypoint in the path show a message indicating it   
                 if len(self.path) == 0:
-                    print("Goal reached!")
-
-            else: # TODO: Compute velocities using controller function in utils_lib
-                v,w = move_to_point(self.current_pose, self.path[0], Kv=self.Kv, Kw=self.Kw)
-
-                        
-        # Publish velocity commands
+                    self.goal = None
+                    print("Final position reached!")
+                    
+            else: # TODO: Compute velocities using controller function in utils_lib (online_planning)
+                v,w = move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+        else:
+            pass
+        # # Publish velocity commands
         self.__send_commnd__(v, w)
-    
 
     # PUBLISHER HELPERS
     # Transform linear and angular velocity (v, w) into a Twist message and publish it
@@ -182,7 +174,7 @@ class OnlinePlanner:
         if len(self.path) > 1:
             print("Publish path!")
             m = Marker()
-            m.header.frame_id = 'odom'
+            m.header.frame_id = 'world_ned'
             m.header.stamp = rospy.Time.now()
             m.id = 0
             m.type = Marker.LINE_STRIP
@@ -236,4 +228,3 @@ if __name__ == '__main__':
     node = OnlinePlanner('/projected_map', '/turtlebot/odom_ground_truth', '/turtlebot/kobuki/commands/velocity', np.array([-10.0, 10.0, -10.0, 10.0]), 0.2)
     # Run forever
     rospy.spin()
-
