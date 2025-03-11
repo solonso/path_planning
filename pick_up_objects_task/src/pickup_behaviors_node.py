@@ -12,7 +12,6 @@ from mybehaviors.GetObject import GetObject
 from mybehaviors.LetObject import LetObject
 from mybehaviors.PlanPath import PlanPath
 
- 
 
 
 # TODO: Create any other required behavior like those to move the robot to a point,
