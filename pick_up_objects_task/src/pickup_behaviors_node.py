@@ -15,7 +15,7 @@ from mybehaviors.PlanPath import PlanPath
 
 
 # TODO: Create any other required behavior like those to move the robot to a point,
-#       add or check elements in the blackboard, ...
+# add or check elements in the blackboard, ...
 
 if __name__ == "__main__":
     py_trees.logging.level = py_trees.logging.Level.DEBUG
@@ -26,14 +26,14 @@ if __name__ == "__main__":
     follow_path = FollowPath("follow_path")
     check_object = CheckObject("check_object")
     get_object = GetObject("get_object")
-    # let_object = LetObject("let_object")
+    let_object = LetObject("let_object")
 
     # create tree, define root and add behaviors
     root = py_trees.composites.Sequence(name="Sequence", memory=True)
-    root.add_children([plan_path, 
-                       follow_path, 
+    root.add_children([plan_path,
+                       follow_path,
                        check_object,
-                        get_object])
+                       get_object])
     behavior_tree = py_trees.trees.BehaviourTree(root=root)
     # call setup method of all tree behaviors
     behavior_tree.setup(timeout=15)
@@ -44,7 +44,7 @@ if __name__ == "__main__":
     py_trees.display.render_dot_tree(root=root, target_directory=filepath)
 
     # manual path because im lazy but you are not (O__O)
-    plan_path.waypoints=[[3.0,-0.78],[3.0,0.7],[1.5,0.7]]
+    plan_path.waypoints = [[3.0,-0.78],[3.0,0.7],[1.5,0.7]]
 
     # tick the tree
     try:
