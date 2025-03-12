@@ -156,6 +156,7 @@ class OnlinePlanner:
                 if len(self.path) == 0:
                     self.goal = None
                     print("Final position reached!")
+                    self.__send_commnd__(0, 0)
                     
             else: # TODO: Compute velocities using controller function in utils_lib (online_planning)
                 v,w = move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)

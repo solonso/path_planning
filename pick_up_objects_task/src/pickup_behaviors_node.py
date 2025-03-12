@@ -33,7 +33,7 @@ if __name__ == "__main__":
     root.add_children([plan_path,
                        follow_path,
                        check_object,
-                       get_object])
+                       get_object,let_object])
     behavior_tree = py_trees.trees.BehaviourTree(root=root)
     # call setup method of all tree behaviors
     behavior_tree.setup(timeout=15)

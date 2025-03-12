@@ -38,7 +38,7 @@ class StateValidityChecker:
         # Get dimensions from map array
         max_x, max_y = self.map.shape
         
-        cells_to_check = 1#int(self.distance / self.resolution)
+        cells_to_check = 7#int(self.distance / self.resolution)
         
         for i in range(-cells_to_check, cells_to_check + 1):
             for j in range(-cells_to_check, cells_to_check + 1):
@@ -59,7 +59,7 @@ class StateValidityChecker:
         return True
 
     # Given a path, returs true if the path is not in collision and false othewise.
-    def check_path(self, path, step_size=0.02):
+    def check_path(self, path, step_size=0.05):
         waypoints = []  # Store interpolated points
 
         # Discretizing the path
@@ -363,7 +363,7 @@ class Conti_Planner:
             child['cost'] = node['cost'] + np.linalg.norm(child['point'] - node['point'])
             self.update_descendant_costs(child)
 
-    def is_close(self, a, b, tol=0.01):
+    def is_close(self, a, b, tol=0.1):
         if a is None or b is None:
             return False
         # print(f"Checking proximity: {np.linalg.norm(np.array(a)-np.array(b)) <= tol}")

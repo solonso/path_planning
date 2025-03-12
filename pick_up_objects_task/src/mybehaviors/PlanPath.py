@@ -14,7 +14,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         super(PlanPath, self).__init__(name)
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-        self.blackboard.goals = [[1.64, 0.7]] ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
+        self.blackboard.goals = [[2.6, 3.15]] ,#[-0.3, 3.5],[2.55, 3.15],[1.64, 0.7] ,[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         self.goal=PoseStamped()
         # planner class object
         # self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom_ground_truth', Odometry, self.odom_callback)
@@ -93,11 +93,10 @@ class Planner:
         self.online_planner.current_pose =self.current_pos
         if len(self.blackboard.goals[0])>0:
             self.online_planner.goal =  self.blackboard.goals[0][0]
-        if goal:
             self.waypoints = self.online_planner.plan()
             for wp in self.waypoints:
                 poseS=PoseStamped()
-                poseS.pose.orientation.w=1
+                # poseS.pose.orientation.w=1
                 poseS.pose.position.x=wp[0]
                 poseS.pose.position.y=wp[1]
                 self.path.poses.append(poseS)
@@ -110,4 +109,4 @@ class Planner:
                     goals[0].pop(0)
                     self.blackboard.goals = goals
             return self.path
-        return None
+        # return None

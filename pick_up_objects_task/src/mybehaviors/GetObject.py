@@ -8,7 +8,9 @@ import py_trees
 class GetObject(py_trees.behaviour.Behaviour):
     def __init__(self, name):
         super(GetObject, self).__init__(name)
-
+        self.blackboard = self.attach_blackboard_client(name=self.name)
+        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
+        self.droping_pos = [-0.3, 3.5]
     def setup(self):
         self.logger.debug("  %s [GetObject::setup()]" % self.name)
         rospy.wait_for_service("/manage_objects/get_object")
@@ -28,6 +30,8 @@ class GetObject(py_trees.behaviour.Behaviour):
             )
             resp = self.server(TriggerRequest())
             if resp.success:
+                # goals = self.blackboard.goals
+                # goals[0].insert(0,self.droping_pos)
                 return py_trees.common.Status.SUCCESS
             else:
                 return py_trees.common.Status.FAILURE
