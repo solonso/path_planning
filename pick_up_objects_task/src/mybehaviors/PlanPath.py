@@ -12,15 +12,15 @@ from mybehaviors.turtlebot_online_path_planning_node_conti import OnlinePlanner
 class PlanPath(py_trees.behaviour.Behaviour):
     def __init__(self, name):
         super(PlanPath, self).__init__(name)
-        self.blackboard = self.attach_blackboard_client(name=self.name)
-        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-        self.blackboard.goals = [[1.64, 0.7]] ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
+        # self.blackboard = self.attach_blackboard_client(name=self.name)
+        # self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
+        # self.blackboard.goals = [[1.64, 0.7]] ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         self.goal=PoseStamped()
         # planner class object
         # self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom_ground_truth', Odometry, self.odom_callback)
         # self.current_pos = None
         
-        self.planner=Planner(self.blackboard)
+        self.planner=Planner()#self.blackboard)
         self.waypoints=[]
 
     # def odom_callback(self, data: Odometry):
@@ -64,11 +64,11 @@ class PlanPath(py_trees.behaviour.Behaviour):
 
 # simple planner class, replace with your RRT path planner
 class Planner:
-    def __init__(self,blackboard):
+    def __init__(self):
         # initialize planner params
         self.path=Path()
         self.path.header.frame_id="world_ned"
-        self.blackboard=blackboard
+        # self.blackboard=blackboard
         self.waypoints=[] 
         self.current_pos = None 
         self.online_planner = OnlinePlanner(gridmap_topic='/projected_map',odom_topic='/projece/turtlebot/odom_ground_truth', cmd_vel_topic='/turtlebot/kobuki/commands/velocity', dominion=np.array([-10.0, 10.0, -10.0, 10.0]), distance_threshold=1)
@@ -103,11 +103,11 @@ class Planner:
                 self.path.poses.append(poseS)
 
             # self.path.poses.append(goal)
-            if self.path.poses:
-            # Modifying local copy and reassigning to ensure update
-                goals = self.blackboard.goals
-                if goals:
-                    goals[0].pop(0)
-                    self.blackboard.goals = goals
+            # if self.path.poses:
+            # # Modifying local copy and reassigning to ensure update
+            #     goals = self.blackboard.goals
+            #     if goals:
+            #         goals[0].pop(0)
+            #         self.blackboard.goals = goals
             return self.path
         return None
