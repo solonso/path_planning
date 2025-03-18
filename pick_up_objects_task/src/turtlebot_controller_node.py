@@ -33,8 +33,8 @@ class Controller:
         self.goal = None  # A goal is set
         self.path = []  # List of points which define the plan. None if there is no plan
         # Parameters
-        self.Kv = 0.5  # Proportional linear velocity controller
-        self.Kw = 0.5  # Proportional angular velocity controller
+        self.Kv = 3  # Proportional linear velocity controller
+        self.Kw = 2  # Proportional angular velocity controller
         self.v_max = 0.15  # Maximum linear velocity control action
         self.w_max = 0.3  # Maximum angular velocity control action
 

@@ -4,15 +4,18 @@ from nav_msgs.msg import Path,Odometry
 import numpy as np
 import tf
 import py_trees
+import time
 
 # Behavior for path following
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name):
         super(FollowPath, self).__init__(name)
         self.goal=PoseStamped()
+        self.blackboard = self.attach_blackboard_client(name=self.name)
+        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
         # controller class object
         self.controller=Controller("/turtlebot/kobuki/odom_ground_truth",
-                                   "/turtlebot/kobuki/commands/velocity",0.15)
+                                   "/turtlebot/kobuki/commands/velocity",0.15,self.blackboard)
         self.path=Path()
 
     def setup(self):
@@ -51,8 +54,8 @@ class FollowPath(py_trees.behaviour.Behaviour):
             % (self.name, self.status, new_status)
         )
 
-class Controller:
-    def __init__(self, odom_topic, cmd_vel_topic, distance_threshold):
+class Controller():
+    def __init__(self, odom_topic, cmd_vel_topic, distance_threshold,blackboard):
 
         # Attributes
         self.distance_threshold = distance_threshold  # Distance threshold to way point
@@ -65,7 +68,7 @@ class Controller:
         self.Kw = 0.5  # Proportional angular velocity controller
         self.v_max = 0.15  # Maximum linear velocity control action
         self.w_max = 0.3  # Maximum angular velocity control action
-
+        self.blackboard = blackboard
         # Publishers
         self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=1)
         # Subscribers
@@ -113,7 +116,12 @@ class Controller:
                 if len(self.path) == 0:
                     self.goal = None
                     self.goal_reached=True
+                    goals = self.blackboard.get("goals")  # Retrieve the list from the blackboard
+                    if goals and len(goals) > 0:  # Check if there are goals in the list
+                        goals.pop(0)  # Remove the first entry
+                        self.blackboard.set("goals", goals)  # Update the blackboard with the modified list
                     print("Final position reached!")
+                    time.sleep(0.5)
             else:
                 self.goal_reached=False
                 v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
