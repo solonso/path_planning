@@ -2,6 +2,9 @@ import numpy as np
 from tqdm import tqdm
 import copy 
 import math
+import rospy
+from pick_up_objects_task.srv import CheckPath
+
 
 def wrap_angle(angle):
     return (angle + ( 2.0 * np.pi * np.floor( ( np.pi - angle ) / ( 2.0 * np.pi ) ) ) )
@@ -23,8 +26,8 @@ class StateValidityChecker:
         self.distance = distance                    
         # if True, unknown space is considered valid
         self.is_unknown_valid = is_unknown_valid    
-    
-    # Set occupancy map, its resolution and origin. 
+
+        # Set occupancy map, its resolution and origin. 
     def set(self, data, resolution, origin):
         self.map = data
         self.resolution = resolution

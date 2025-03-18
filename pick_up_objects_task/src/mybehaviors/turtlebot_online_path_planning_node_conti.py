@@ -11,9 +11,10 @@ from std_msgs.msg import ColorRGBA
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped 
 from mybehaviors.online_planning_conti import StateValidityChecker, move_to_point, compute_path
- 
+
 from mybehaviors.online_planning_conti import Conti_Planner
-# from utils_lib.online_planning_ompl import Planner
+
+
 class OnlinePlanner:
 
     # OnlinePlanner Constructor
@@ -87,12 +88,10 @@ class OnlinePlanner:
                 total_path = [self.current_pose[0:2]] + self.path
 
                 # Check total_path validity. If total_path is not valid, replan
-                if not self.svc.check_path(total_path):
-                    rospy.logwarn("Current path is not valid")
-                    self.path = []
-                    self.plan()
-                else:
-                    rospy.loginfo("Current path is valid")
+                # if not self.svc.check_path(total_path):
+                #     rospy.loginfo("Current path is not valid")
+                # else:
+                #     rospy.loginfo("Current path is valid")
  
     def get_goal(self, goal):
         if self.svc.there_is_map:

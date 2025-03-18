@@ -13,7 +13,8 @@ import math
 import tf
 from tf.transformations import quaternion_from_euler, unit_vector
 from geometry_msgs.msg import PoseStamped
-
+from pick_up_objects_task.srv import CheckPath,CheckPathResponse
+from .svc_service_node import CheckPathService
 
 # Behavior for planning path
 class PlanPath(py_trees.behaviour.Behaviour):
@@ -21,7 +22,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         super(PlanPath, self).__init__(name)
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-        self.blackboard.set("goals",[[2, 3],[-0.5, 3.5]]) ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
+        self.blackboard.set("goals",[[1.4,0.7],[-0.9, 3.5]]) ,#[0.7, 2.5], [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         
         self.goal=PoseStamped()
         # planner class object
@@ -29,7 +30,18 @@ class PlanPath(py_trees.behaviour.Behaviour):
         self.current_pos = None
         
         self.planner=Planner(self.blackboard)
+        self.check_path_service = CheckPathService(self.planner)
+
         self.waypoints=[]
+    
+    def handle_check_path(self, req):
+        """Service callback to check if a path exists between two points"""
+        rospy.loginfo(f"Checking path from {req.start} to {req.goal}")
+
+        # Temporarily override planner's current pose and goal 
+        respoonse = self.planner.online_planner.svc.check_path(req) 
+        
+        return respoonse
 
     def odom_callback(self, data: Odometry):
         self.current_pos = [data.pose.pose.position.x, data.pose.pose.position.y]
@@ -96,40 +108,6 @@ class Planner:
         self.goal = [goal.pose.position.x, goal.pose.position.y]
         print("Received new goal:", self.goal)
     
-    # def plan(self,goal:PoseStamped):
-    #     for wp in self.waypoints:
-    #         poseS=PoseStamped()
-    #         poseS.pose.orientation.w=1
-    #         poseS.pose.position.x=wp[0]
-    #         poseS.pose.position.y=wp[1]
-    #         self.path.poses.append(poseS)
-
-    #     # self.path.poses.append(goal)
-        
-    #     return self.path 
-               
-    # def plan(self,goal:PoseStamped):
-        
-    #     self.online_planner.current_pose = self.current_pos
-    #     # if len(self.blackboard.goals[0])>0:
-    #     self.online_planner.goal = [2,3]#self.blackboard.get("goals")[0]
-    #     # if goal:
-    #     self.waypoints = self.online_planner.plan()
-    #     for wp in self.waypoints:
-    #         poseS=PoseStamped()
-    #         poseS.pose.orientation.w=1
-    #         poseS.pose.position.x=wp[0]
-    #         poseS.pose.position.y=wp[1]
-    #         self.path.poses.append(poseS)
-    #         # self.path.poses.append(goal)
-    #         # if self.path.poses:
-    #         # # Modifying local copy and reassigning to ensure update
-    #         #     goals = self.blackboard.goals
-    #         #     if goals:
-    #         #         goals[0].pop(0)
-    #         #         self.blackboard.goals = goals
-    #     return self.path
- 
     def plan(self, goal: PoseStamped):
         # self.online_planner.current_pose = self.current_pos
         # # self.online_planner.goal = [2,3]  # Replace with actual goal if needed
@@ -140,6 +118,9 @@ class Planner:
         #     # if goal:
         self.online_planner.current_pose = self.current_pos
         self.waypoints = self.online_planner.plan()
+        if len(self.waypoints)==0:
+            self.path.poses.clear()
+            return self.path.poses
         # Clear the previous path before adding new waypoints
         self.path.poses.clear()
 
@@ -153,36 +134,3 @@ class Planner:
             self.path.poses.append(poseS)
             
         return self.path
-
-# def plan(self, goal: PoseStamped):
-#     self.online_planner.current_pose = self.current_pos
-#     self.online_planner.goal = [2,3]  # Replace with dynamic goal if needed
-
-#     self.waypoints = self.online_planner.plan()
-    
-#     if not self.waypoints or len(self.waypoints) == 0:
-#         rospy.logwarn("No waypoints generated! Robot may keep rotating.")
-#         return None  # Prevent sending an empty path
-
-#     for wp in self.waypoints:
-#         poseS = PoseStamped() 
-#         poseS.pose.position.x = wp[0]
-#         poseS.pose.position.y = wp[1]
-
-#         # Compute meaningful orientation
-#         dx = wp[0] - self.current_pos[0]
-#         dy = wp[1] - self.current_pos[1]
-#         yaw = math.atan2(dy, dx)  # Compute heading angle
-
-#         # Convert yaw to normalized quaternion
-#         quat = quaternion_from_euler(0, 0, yaw)
-#         quat = unit_vector(quat)  
-
-#         poseS.pose.orientation.x = quat[0]
-#         poseS.pose.orientation.y = quat[1]
-#         poseS.pose.orientation.z = quat[2]
-#         poseS.pose.orientation.w = quat[3]  # ✅ Ensure full quaternion
-
-#         self.path.poses.append(poseS)
-
-#     return self.path

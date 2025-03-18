@@ -4,8 +4,9 @@ from nav_msgs.msg import Path,Odometry
 import numpy as np
 import tf
 import py_trees
-import time
-
+import time   
+from pick_up_objects_task.srv import CheckPath 
+from pick_up_objects_task.msg import PathPoint
 # Behavior for path following
 class FollowPath(py_trees.behaviour.Behaviour):
     def __init__(self, name):
@@ -17,17 +18,28 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.controller=Controller("/turtlebot/kobuki/odom_ground_truth",
                                    "/turtlebot/kobuki/commands/velocity",0.15,self.blackboard)
         self.path=Path()
+        rospy.wait_for_service("/check_path_service")  # Wait for the service
+        self.check_path_srv = rospy.ServiceProxy("/check_path_service", CheckPath)
+
 
     def setup(self):
         self.logger.debug("  %s [FollowPath::setup()]" % self.name)
         # self.pathPub=rospy.Publisher("/move_base_simple/goal",PoseStamped,queue_size=1)
+    def check_path():
+        pass
 
     def initialise(self):
         self.logger.debug("  %s [FollowPath::initialise()]" % self.name)
         print("Getting path topic")
         self.path:Path=rospy.wait_for_message("/turtlebot/planned_path",Path)
         print("Following path")
+        # if not self.svc.check_path(self.path):
+        #     rospy.loginfo("Current path is not valid")
+        #     self.controller.goal_reached =False
+        #     self.controller.__send_commnd__(0,0)
 
+        # else:
+        #     rospy.loginfo("Current path is valid")
         for wp in self.path.poses:
             point=[wp.pose.position.x,wp.pose.position.y]
             self.controller.path.append(point)
@@ -124,9 +136,26 @@ class Controller():
                     time.sleep(0.5)
             else:
                 self.goal_reached=False
-                v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+                v,w = 0,0 
+                if not self.check_path_validity_client(self.path):
+                    print("Current path is not valid")
+                    # TODO return failure 
+                else:
+                    # rospy.loginfo("Current path is valid")
+                    v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
         self.__send_commnd__(v, -w)
-
+    
+    def check_path_validity_client(self,path):
+        rospy.wait_for_service('/check_path_service')
+        try:
+            check_path_validity = rospy.ServiceProxy('/check_path_service', CheckPath)
+            path_msg = [PathPoint(x=float(p[0]), y=float(p[1]), z=0.0) for p in path]
+            response = check_path_validity(path_msg)
+            
+            return response.is_valid
+        except rospy.ServiceException as e:
+            rospy.logerr("Service call failed: %s", e)
+        
     # Publishers
     def __send_commnd__(self, v, w):
         cmd = Twist()

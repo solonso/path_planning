@@ -3,6 +3,13 @@
   <name>pick_up_objects_task</name>
   <version>0.0.0</version>
   <description>The pick_up_objects_task package</description>
+  <build_depend>geometry_msgs</build_depend>   
+  <exec_depend>geometry_msgs</exec_depend>
+  <build_depend>std_msgs</build_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <depend>message_generation</depend>
+  <depend>message_runtime</depend> 
+
 
   <!-- One maintainer tag required, multiple allowed, one person per tag -->
   <!-- Example:  -->
