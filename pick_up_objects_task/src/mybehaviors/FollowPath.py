@@ -73,7 +73,7 @@ class Controller():
         self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=1)
         # Subscribers
         self.odom_sub = rospy.Subscriber(odom_topic, Odometry, self.get_odom)
-        
+        rospy.Timer(rospy.Duration(0.1), self.controller)
 
         # Wrap angle between -pi and pi
     def wrap_angle(self,angle):

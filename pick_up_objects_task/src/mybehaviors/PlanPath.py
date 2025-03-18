@@ -147,17 +147,8 @@ class Planner:
             poseS = PoseStamped()
             poseS.pose.position.x = wp[0]
             poseS.pose.position.y = wp[1]
+            poseS.pose.orientation.w  = 1
             
-            # Compute desired yaw: difference between waypoint and current position
-            dx = wp[0] - self.current_pos[0]
-            dy = wp[1] - self.current_pos[1]
-            yaw = math.atan2(dy, dx)
-            
-            # Convert yaw to quaternion
-            quat = quaternion_from_euler(0, 0, yaw)
-            poseS.pose.orientation.x = quat[0]
-            poseS.pose.orientation.y = quat[1]
-            poseS.pose.orientation.w = 0.7 
             
             self.path.poses.append(poseS)
             

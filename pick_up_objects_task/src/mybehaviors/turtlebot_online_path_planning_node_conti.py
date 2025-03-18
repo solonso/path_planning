@@ -55,7 +55,7 @@ class OnlinePlanner:
          
         # TIMERS
         # Timer for velocity controller
-        rospy.Timer(rospy.Duration(0.1), self.controller)
+        # rospy.Timer(rospy.Duration(0.1), self.controller)
     
     # Odometry callback: Gets current robot pose and stores it into self.current_pose
     def get_odom(self, odom):
@@ -142,91 +142,91 @@ class OnlinePlanner:
     # This method is called every 0.1s. It computes the velocity comands in order to reach the 
     # next waypoint in the path. It also sends zero velocity commands if there is no active path.
 
-    def controller(self, event):
-        v = 0
-        w = 0
-        if len(self.path) > 0:
+    # def controller(self, event):
+    #     v = 0
+    #     w = 0
+    #     if len(self.path) > 0:
 
-            # TODO: If current waypoint is reached with some tolerance (0.1) move to the next waypoint.
-            if np.linalg.norm(self.path[0] - self.current_pose[0:2]) < 0.1:  
+    #         # TODO: If current waypoint is reached with some tolerance (0.1) move to the next waypoint.
+    #         if np.linalg.norm(self.path[0] - self.current_pose[0:2]) < 0.1:  
 
-                del self.path[0]
+    #             del self.path[0]
 
-                # If it was the last waypoint in the path show a message indicating it   
-                if len(self.path) == 0:
-                    self.goal = None
-                    print("Final position reached!")
+    #             # If it was the last waypoint in the path show a message indicating it   
+    #             if len(self.path) == 0:
+    #                 self.goal = None
+    #                 print("Final position reached!")
                     
-            else: # TODO: Compute velocities using controller function in utils_lib (online_planning)
-                v,w = move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
-        else:
-            pass
-        # # Publish velocity commands
-        self.__send_commnd__(v, w)
+    #         else: # TODO: Compute velocities using controller function in utils_lib (online_planning)
+    #             v,w = move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+    #     else:
+    #         pass
+    #     # # Publish velocity commands
+    #     self.__send_commnd__(v, w)
 
-    # PUBLISHER HELPERS
-    # Transform linear and angular velocity (v, w) into a Twist message and publish it
-    def __send_commnd__(self, v, w):
-        cmd = Twist()
-        cmd.linear.x = np.clip(v, -self.v_max, self.v_max)
-        cmd.linear.y = 0
-        cmd.linear.z = 0
-        cmd.angular.x = 0
-        cmd.angular.y = 0
-        cmd.angular.z = -np.clip(w, -self.w_max, self.w_max)
-        self.cmd_pub.publish(cmd)
+    # # PUBLISHER HELPERS
+    # # Transform linear and angular velocity (v, w) into a Twist message and publish it
+    # def __send_commnd__(self, v, w):
+    #     cmd = Twist()
+    #     cmd.linear.x = np.clip(v, -self.v_max, self.v_max)
+    #     cmd.linear.y = 0
+    #     cmd.linear.z = 0
+    #     cmd.angular.x = 0
+    #     cmd.angular.y = 0
+    #     cmd.angular.z = -np.clip(w, -self.w_max, self.w_max)
+    #     self.cmd_pub.publish(cmd)
 
     # Publish a path as a series of line markers
-    def publish_path(self):
-        if len(self.path) > 1:
-            print("Publish path!")
-            m = Marker()
-            m.header.frame_id = 'world_ned'
-            m.header.stamp = rospy.Time.now()
-            m.id = 0
-            m.type = Marker.LINE_STRIP
-            m.ns = 'path'
-            m.action = Marker.DELETE
-            m.lifetime = rospy.Duration(0)
-            self.marker_pub.publish(m)
+    # def publish_path(self):
+    #     if len(self.path) > 1:
+    #         print("Publish path!")
+    #         m = Marker()
+    #         m.header.frame_id = 'world_ned'
+    #         m.header.stamp = rospy.Time.now()
+    #         m.id = 0
+    #         m.type = Marker.LINE_STRIP
+    #         m.ns = 'path'
+    #         m.action = Marker.DELETE
+    #         m.lifetime = rospy.Duration(0)
+    #         self.marker_pub.publish(m)
 
-            m.action = Marker.ADD
-            m.scale.x = 0.1
-            m.scale.y = 0.0
-            m.scale.z = 0.0
+    #         m.action = Marker.ADD
+    #         m.scale.x = 0.1
+    #         m.scale.y = 0.0
+    #         m.scale.z = 0.0
             
-            m.pose.orientation.x = 0
-            m.pose.orientation.y = 0
-            m.pose.orientation.z = 0
-            m.pose.orientation.w = 1
+    #         m.pose.orientation.x = 0
+    #         m.pose.orientation.y = 0
+    #         m.pose.orientation.z = 0
+    #         m.pose.orientation.w = 1
             
-            color_red = ColorRGBA()
-            color_red.r = 1
-            color_red.g = 0
-            color_red.b = 0
-            color_red.a = 1
-            color_blue = ColorRGBA()
-            color_blue.r = 0
-            color_blue.g = 0
-            color_blue.b = 1
-            color_blue.a = 1
+    #         color_red = ColorRGBA()
+    #         color_red.r = 1
+    #         color_red.g = 0
+    #         color_red.b = 0
+    #         color_red.a = 1
+    #         color_blue = ColorRGBA()
+    #         color_blue.r = 0
+    #         color_blue.g = 0
+    #         color_blue.b = 1
+    #         color_blue.a = 1
 
-            p = Point()
-            p.x = self.current_pose[0]
-            p.y = self.current_pose[1]
-            p.z = 0.0
-            m.points.append(p)
-            m.colors.append(color_blue)
+    #         p = Point()
+    #         p.x = self.current_pose[0]
+    #         p.y = self.current_pose[1]
+    #         p.z = 0.0
+    #         m.points.append(p)
+    #         m.colors.append(color_blue)
             
-            for n in self.path:
-                p = Point()
-                p.x = n[0]
-                p.y = n[1]
-                p.z = 0.0
-                m.points.append(p)
-                m.colors.append(color_red)
+    #         for n in self.path:
+    #             p = Point()
+    #             p.x = n[0]
+    #             p.y = n[1]
+    #             p.z = 0.0
+    #             m.points.append(p)
+    #             m.colors.append(color_red)
             
-            self.marker_pub.publish(m)
+    #         self.marker_pub.publish(m)
             
             
 # MAIN FUNCTION
