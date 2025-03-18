@@ -18,15 +18,13 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.controller=Controller("/turtlebot/kobuki/odom_ground_truth",
                                    "/turtlebot/kobuki/commands/velocity",0.15,self.blackboard)
         self.path=Path()
+        self.path_list=[]
         rospy.wait_for_service("/check_path_service")  # Wait for the service
         self.check_path_srv = rospy.ServiceProxy("/check_path_service", CheckPath)
-
 
     def setup(self):
         self.logger.debug("  %s [FollowPath::setup()]" % self.name)
         # self.pathPub=rospy.Publisher("/move_base_simple/goal",PoseStamped,queue_size=1)
-    def check_path():
-        pass
 
     def initialise(self):
         self.logger.debug("  %s [FollowPath::initialise()]" % self.name)
@@ -49,6 +47,16 @@ class FollowPath(py_trees.behaviour.Behaviour):
 
     def update(self):
         try:
+            v,w = 0,0 
+            if not self.check_path_validity_client(self.controller.path):
+                print("Current path is not valid")
+                # TODO return failure
+                self.controller.path = []
+                self.controller.__send_commnd__(0,0)
+                # self.timer.shutdown()
+                self.logger.debug("  {}: Error, something happened".format(self.name))
+                return py_trees.common.Status.FAILURE
+                    
             # self.logger.debug("  {}: following path".format(self.name))
             if self.controller.goal_reached:
                 self.timer.shutdown()
@@ -59,6 +67,16 @@ class FollowPath(py_trees.behaviour.Behaviour):
         except:
             self.logger.debug("  {}: Error, something happened".format(self.name))
             return py_trees.common.Status.FAILURE
+    def check_path_validity_client(self,path):
+        rospy.wait_for_service('/check_path_service')
+        try:
+            check_path_validity = rospy.ServiceProxy('/check_path_service', CheckPath)
+            path_msg = [PathPoint(x=float(p[0]), y=float(p[1]), z=0.0) for p in path]
+            response = check_path_validity(path_msg)
+            
+            return response.is_valid
+        except rospy.ServiceException as e:
+            rospy.logerr("Service call failed: %s", e)
 
     def terminate(self, new_status):
         self.logger.debug(
@@ -136,25 +154,10 @@ class Controller():
                     time.sleep(0.5)
             else:
                 self.goal_reached=False
-                v,w = 0,0 
-                if not self.check_path_validity_client(self.path):
-                    print("Current path is not valid")
-                    # TODO return failure 
-                else:
-                    # rospy.loginfo("Current path is valid")
-                    v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
+                v, w = self.move_to_point(self.current_pose, self.path[0], self.Kv, self.Kw)
         self.__send_commnd__(v, -w)
     
-    def check_path_validity_client(self,path):
-        rospy.wait_for_service('/check_path_service')
-        try:
-            check_path_validity = rospy.ServiceProxy('/check_path_service', CheckPath)
-            path_msg = [PathPoint(x=float(p[0]), y=float(p[1]), z=0.0) for p in path]
-            response = check_path_validity(path_msg)
-            
-            return response.is_valid
-        except rospy.ServiceException as e:
-            rospy.logerr("Service call failed: %s", e)
+    
         
     # Publishers
     def __send_commnd__(self, v, w):
