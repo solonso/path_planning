@@ -1,0 +1,25 @@
+digraph pastafarianism {
+ordering=out;
+graph [fontname="times-roman"];
+node [fontname="times-roman"];
+edge [fontname="times-roman"];
+RootSequence [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ RootSequence", shape=box, style=filled];
+RepeatPickAndPlace [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=RepeatPickAndPlace, shape=ellipse, style=filled];
+RootSequence -> RepeatPickAndPlace;
+PickAndPlaceSequence [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ PickAndPlaceSequence", shape=box, style=filled];
+RepeatPickAndPlace -> PickAndPlaceSequence;
+PlanPick [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanPick, shape=ellipse, style=filled];
+PickAndPlaceSequence -> PlanPick;
+FollowPick [fillcolor=gray, fontcolor=black, fontsize=9, label=FollowPick, shape=ellipse, style=filled];
+PickAndPlaceSequence -> FollowPick;
+CheckPick [fillcolor=gray, fontcolor=black, fontsize=9, label=CheckPick, shape=ellipse, style=filled];
+PickAndPlaceSequence -> CheckPick;
+GetBall [fillcolor=gray, fontcolor=black, fontsize=9, label=GetBall, shape=ellipse, style=filled];
+PickAndPlaceSequence -> GetBall;
+PlanDrop [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanDrop, shape=ellipse, style=filled];
+PickAndPlaceSequence -> PlanDrop;
+FollowDrop [fillcolor=gray, fontcolor=black, fontsize=9, label=FollowDrop, shape=ellipse, style=filled];
+PickAndPlaceSequence -> FollowDrop;
+DropBall [fillcolor=gray, fontcolor=black, fontsize=9, label=DropBall, shape=ellipse, style=filled];
+PickAndPlaceSequence -> DropBall;
+}

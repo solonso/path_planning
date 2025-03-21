@@ -1,0 +1,25 @@
+digraph pastafarianism {
+ordering=out;
+graph [fontname="times-roman"];
+node [fontname="times-roman"];
+edge [fontname="times-roman"];
+"Pick and Place Sequence" [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ Pick and Place Sequence", shape=box, style=filled];
+"Pick Object" [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ Pick Object", shape=box, style=filled];
+"Pick and Place Sequence" -> "Pick Object";
+"Plan Path to Object" [fillcolor=gray, fontcolor=black, fontsize=9, label="Plan Path to Object", shape=ellipse, style=filled];
+"Pick Object" -> "Plan Path to Object";
+"Follow Path to Object" [fillcolor=gray, fontcolor=black, fontsize=9, label="Follow Path to Object", shape=ellipse, style=filled];
+"Pick Object" -> "Follow Path to Object";
+"Check for Object" [fillcolor=gray, fontcolor=black, fontsize=9, label="Check for Object", shape=ellipse, style=filled];
+"Pick Object" -> "Check for Object";
+"Pick Up Object" [fillcolor=gray, fontcolor=black, fontsize=9, label="Pick Up Object", shape=ellipse, style=filled];
+"Pick Object" -> "Pick Up Object";
+"Drop Object" [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ Drop Object", shape=box, style=filled];
+"Pick and Place Sequence" -> "Drop Object";
+"Plan Path to Drop Position" [fillcolor=gray, fontcolor=black, fontsize=9, label="Plan Path to Drop Position", shape=ellipse, style=filled];
+"Drop Object" -> "Plan Path to Drop Position";
+"Follow Path to Drop Position" [fillcolor=gray, fontcolor=black, fontsize=9, label="Follow Path to Drop Position", shape=ellipse, style=filled];
+"Drop Object" -> "Follow Path to Drop Position";
+"Drop Object*" [fillcolor=gray, fontcolor=black, fontsize=9, label="Drop Object*", shape=ellipse, style=filled];
+"Drop Object" -> "Drop Object*";
+}

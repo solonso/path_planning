@@ -18,10 +18,7 @@ class FollowPath(py_trees.behaviour.Behaviour):
         self.controller=Controller("/turtlebot/kobuki/odom_ground_truth",
                                    "/turtlebot/kobuki/commands/velocity",0.15,self.blackboard)
         self.path=Path()
-        self.path_list=[]
-        rospy.wait_for_service("/check_path_service")  # Wait for the service
-        self.check_path_srv = rospy.ServiceProxy("/check_path_service", CheckPath)
-
+        self.path_list=[] 
     def setup(self):
         self.logger.debug("  %s [FollowPath::setup()]" % self.name)
         # self.pathPub=rospy.Publisher("/move_base_simple/goal",PoseStamped,queue_size=1)
@@ -103,7 +100,7 @@ class Controller():
         self.cmd_pub = rospy.Publisher(cmd_vel_topic, Twist, queue_size=1)
         # Subscribers
         self.odom_sub = rospy.Subscriber(odom_topic, Odometry, self.get_odom)
-        rospy.Timer(rospy.Duration(0.1), self.controller)
+        # rospy.Timer(rospy.Duration(0.1), self.controller)
 
         # Wrap angle between -pi and pi
     def wrap_angle(self,angle):

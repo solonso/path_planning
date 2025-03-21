@@ -13,16 +13,15 @@ import math
 import tf
 from tf.transformations import quaternion_from_euler, unit_vector
 from geometry_msgs.msg import PoseStamped
-from pick_up_objects_task.srv import CheckPath,CheckPathResponse
-from .svc_service_node import CheckPathService
 
 # Behavior for planning path
 class PlanPath(py_trees.behaviour.Behaviour):
+    
     def __init__(self, name):
         super(PlanPath, self).__init__(name)
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-        self.blackboard.set("goals",[[1.4,0.7],[-0.9, 3.5]]) ,#[0.7, 2.5], [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
+        self.blackboard.set("goals",[[1.6,0.7],[-0.2, 3.5],[2.6, 3.15],[-0.2, 3.5],[0.9, 2.5],[-0.2, 3.5]]) ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         
         self.goal=PoseStamped()
         # planner class object
@@ -30,8 +29,7 @@ class PlanPath(py_trees.behaviour.Behaviour):
         self.current_pos = None
         
         self.planner=Planner(self.blackboard)
-        self.check_path_service = CheckPathService(self.planner)
-
+         
         self.waypoints=[]
     
     def handle_check_path(self, req):
@@ -113,8 +111,10 @@ class Planner:
         # # self.online_planner.goal = [2,3]  # Replace with actual goal if needed
         # self.waypoints = self.online_planner.plan()
         # self.online_planner.current_pose = self.current_pos
-        #     # if len(self.blackboard.goals[0])>0:
-        self.online_planner.goal = self.blackboard.get("goals")[0]
+        if len(self.blackboard.goals[0])>0:
+            self.online_planner.goal = self.blackboard.get("goals")[0]
+        else:
+            return self.current_pos
         #     # if goal:
         self.online_planner.current_pose = self.current_pos
         self.waypoints = self.online_planner.plan()
