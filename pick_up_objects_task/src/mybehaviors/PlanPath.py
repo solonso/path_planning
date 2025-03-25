@@ -17,12 +17,11 @@ from geometry_msgs.msg import PoseStamped
 # Behavior for planning path
 class PlanPath(py_trees.behaviour.Behaviour):
     
-    def __init__(self, name):
+    def __init__(self, name,blackboard):
         super(PlanPath, self).__init__(name)
-        self.blackboard = self.attach_blackboard_client(name=self.name)
-        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
-        self.blackboard.set("goals",[[1.6,0.7],[-0.2, 3.5],[2.6, 3.15],[-0.2, 3.5],[0.9, 2.5],[-0.2, 3.5]]) ,#, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
         
+        #, [2.4, 3.15],[0.7, 2.5], 1st three goals are pickup places, last one is droping place
+        self.blackboard = blackboard
         self.goal=PoseStamped()
         # planner class object
         self.odom_sub = rospy.Subscriber('/turtlebot/kobuki/odom_ground_truth', Odometry, self.odom_callback)

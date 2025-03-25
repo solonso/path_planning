@@ -85,7 +85,7 @@ class StateValidityChecker:
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
                 x_cell, y_cell = self.__position_to_map__((x, y))
                 for xc in range(x_cell - 2, x_cell + 2):
-                    for yc in range(y_cell - 5, y_cell + 5):
+                    for yc in range(y_cell - 4, y_cell + 4):
                         if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
                             continue
                         if self.map[xc, yc] == 100:

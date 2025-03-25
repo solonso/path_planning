@@ -13,15 +13,22 @@ from mybehaviors.LetObject import LetObject
 from mybehaviors.PlanPath import PlanPath
 from pick_up_objects_task.srv import CheckPath,CheckPathResponse
 from mybehaviors.svc_service_node import CheckPathService
-
+import py_trees.blackboard as bb
 # TODO: Create any other required behavior like those to move the robot to a point,
 # add or check elements in the blackboard, ...
 
 if __name__ == "__main__":
+    
     py_trees.logging.level = py_trees.logging.Level.DEBUG
     rospy.init_node("behavior_trees")
+    blackboard = bb.Client(name="blackboard")
+    blackboard.register_key("goals",access=py_trees.common.Access.WRITE)
+    blackboard.set("goals",[[1.6,0.7],[-0.2, 3.5],[2.6, 3.15],[-0.2, 3.5],[0.9, 2.5],[-0.2, 3.5]])
+    # blackboard.register_key("drop_goals")
+    # blackboard.set("drop_goals",[[-0.2, 3.5]])
+   
     # Create pick behaviors
-    plan_pick = PlanPath("PlanPick")
+    plan_pick = PlanPath("PlanPick",blackboard)
     follow_pick = FollowPath("FollowPick")
     check_pick = CheckObject("CheckPick")
     get_ball = GetObject("GetBall")
@@ -29,7 +36,7 @@ if __name__ == "__main__":
     check_path_service = CheckPathService(plan_pick.planner)
 
     # Create drop behaviors
-    plan_drop = PlanPath("PlanDrop")
+    plan_drop = PlanPath("PlanDrop",blackboard)
     follow_drop = FollowPath("FollowDrop")
     drop_ball = LetObject("DropBall")
 
