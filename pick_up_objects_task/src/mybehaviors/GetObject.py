@@ -8,6 +8,9 @@ import py_trees
 class GetObject(py_trees.behaviour.Behaviour):
     def __init__(self, name):
         super(GetObject, self).__init__(name)
+        self.blackboard = self.attach_blackboard_client(name=self.name)
+        self.blackboard.register_key("haveObj", access=py_trees.common.Access.WRITE)
+        self.blackboard.haveObj =False
 
     def setup(self):
         self.logger.debug("  %s [GetObject::setup()]" % self.name)
@@ -26,9 +29,12 @@ class GetObject(py_trees.behaviour.Behaviour):
             self.logger.debug(
                 "  {}: call service /manage_objects/get_object".format(self.name)
             )
-            resp = self.server(TriggerRequest())
-            if resp.success:
-                return py_trees.common.Status.SUCCESS
+            if not self.blackboard.haveObj:
+                print("NOOOOOOOOOOOT holding Obj..........!")
+                resp = self.server(TriggerRequest())
+                if resp.success:
+                    self.blackboard.haveObj = True
+                    return py_trees.common.Status.SUCCESS
             else:
                 return py_trees.common.Status.FAILURE
         except:

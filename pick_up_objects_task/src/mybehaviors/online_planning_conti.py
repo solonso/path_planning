@@ -62,7 +62,7 @@ class StateValidityChecker:
         return True
 
     # Given a path, returs true if the path is not in collision and false othewise.
-    def check_path(self, path, step_size=0.02):
+    def check_path(self, path, step_size=0.05):
         waypoints = []  # Store interpolated points
 
         # Discretizing the path
@@ -85,7 +85,7 @@ class StateValidityChecker:
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
                 x_cell, y_cell = self.__position_to_map__((x, y))
                 for xc in range(x_cell - 2, x_cell + 2):
-                    for yc in range(y_cell - 4, y_cell + 4):
+                    for yc in range(y_cell - 7, y_cell + 7):
                         if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
                             continue
                         if self.map[xc, yc] == 100:
@@ -129,8 +129,8 @@ class Conti_Planner:
         # self.expand_obstacle()
     
     def expand_obstacle(self):
-        turtlebot_size = 0.18
-        inflation_pixels = int(round( turtlebot_size/ self.svc.resolution))
+        # turtlebot_size = 0.18
+        inflation_pixels = 3#int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
         # For each pixel in the map
@@ -164,7 +164,7 @@ class Conti_Planner:
             # Check path validity
             if self.check_segment(q_new, q_near['point']):
                 # Find nearby nodes
-                near_nodes = self.find_near_nodes(q_new, max_dist=4.0)
+                near_nodes = self.find_near_nodes(q_new, max_dist=5)
                 
                 # Initialize cost through nearest node
                 min_cost = q_near['cost'] + np.linalg.norm(q_new - q_near['point'])
@@ -413,15 +413,15 @@ def compute_path(start_p, goal_p, state_validity_checker, dominion, max_iteratio
 
 # Controller: Given the current position and the goal position, this function computes the desired 
 # lineal velocity and angular velocity to be applied in order to reah the goal.
-def move_to_point(current, goal, Kv=0.5, Kw=0.5):
+# def move_to_point(current, goal, Kv=0.5, Kw=0.5):
     
-    # TODO: Use a proportional controller which sets a velocity command to move from current position to goal (u = Ke)
-    # To avoid strange curves, first correct the orientation and then the distance. 
-    # Hint: use wrap_angle function to maintain yaw in [-pi, pi]
-    # This function should return only  linear velocity (v) and angular velocity (w)
-    psi_d = np.arctan2(goal[1] - current[1], goal[0] - current[0])  
-    w_d = Kw * wrap_angle(psi_d - current[2])
-    v_d = 0
-    if abs(w_d) < 0.05: 
-        v_d = Kv * np.linalg.norm(goal - current[0:2])
-    return v_d, w_d
+#     # TODO: Use a proportional controller which sets a velocity command to move from current position to goal (u = Ke)
+#     # To avoid strange curves, first correct the orientation and then the distance. 
+#     # Hint: use wrap_angle function to maintain yaw in [-pi, pi]
+#     # This function should return only  linear velocity (v) and angular velocity (w)
+#     psi_d = np.arctan2(goal[1] - current[1], goal[0] - current[0])  
+#     w_d = Kw * wrap_angle(psi_d - current[2])
+#     v_d = 0
+#     if abs(w_d) < 0.05: 
+#         v_d = Kv * np.linalg.norm(goal - current[0:2])
+#     return v_d, w_d

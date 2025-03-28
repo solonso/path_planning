@@ -10,7 +10,7 @@ from geometry_msgs.msg import Point
 from std_msgs.msg import ColorRGBA 
 from nav_msgs.msg import OccupancyGrid
 from geometry_msgs.msg import PoseStamped 
-from mybehaviors.online_planning_conti import StateValidityChecker, move_to_point, compute_path
+from mybehaviors.online_planning_conti import StateValidityChecker, compute_path
 
 from mybehaviors.online_planning_conti import Conti_Planner
 

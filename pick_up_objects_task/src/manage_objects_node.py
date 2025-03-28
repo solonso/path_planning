@@ -40,6 +40,20 @@ class ManageObject:
         ret.success = success_count > 0
         ret.message = f"Dropped {success_count} object(s)"
         return ret
+   
+
+    # def handle_let_object(self, req: TriggerRequest):
+    #         ret = TriggerResponse()
+    #         print("----------------------")
+    #         for ball in self.objects:
+    #             attachSrv = rospy.ServiceProxy(
+    #                 "/turtlebot/stonefish_simulator/attach/" + ball, SetBool
+    #             )
+    #             attachSrv.call(data=False)
+
+    #         ret.success = True
+    #         ret.message = "Dropped all objects"
+    #         return ret
 
 
     def handle_check_object(self, req: TriggerRequest):

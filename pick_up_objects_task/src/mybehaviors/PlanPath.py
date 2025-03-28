@@ -49,17 +49,17 @@ class PlanPath(py_trees.behaviour.Behaviour):
 
     def initialise(self):
         self.logger.debug("  %s [PlanPath::initialise()]" % self.name)
-        # print("Planning to goal:")
-        # print(self.blackboard.get("goal"))
-        # print(self.goal)
         self.planner.waypoints=self.waypoints
 
     def update(self):
         try:
             self.logger.debug("  {}: computing path".format(self.name))
             self.planner.current_pose = self.current_pos
+            
+            if(len(self.blackboard.goals)==0):
+                return py_trees.common.Status.FAILURE
+             
             path:Path=self.planner.plan(self.blackboard.goals[0])
-
             
             if len(path.poses) != 0:
                 self.pathPub.publish(path)
@@ -128,7 +128,6 @@ class Planner:
             poseS.pose.position.x = wp[0]
             poseS.pose.position.y = wp[1]
             poseS.pose.orientation.w  = 1
-            
             
             self.path.poses.append(poseS)
             
