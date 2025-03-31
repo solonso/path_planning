@@ -15,6 +15,7 @@ class LetObject(py_trees.behaviour.Behaviour):
         self.cmd_pub = rospy.Publisher("/turtlebot/kobuki/commands/velocity", Twist, queue_size=1)
         self.blackboard = self.attach_blackboard_client(name=self.name)
         self.blackboard.register_key("haveObj", access=py_trees.common.Access.WRITE)
+        self.blackboard.register_key("goals", access=py_trees.common.Access. WRITE)
         self.imu_sub = rospy.Subscriber("/turtlebot/kobuki/sensors/imu_data", Imu, self.imu_callback)
         self.current_yaw = None 
         self.rate = rospy.Rate(10)  
@@ -56,7 +57,7 @@ class LetObject(py_trees.behaviour.Behaviour):
         self.cmd_pub.publish(cmd)
         cmd.linear.x = -0.3 
         self.cmd_pub.publish(cmd)
-        rospy.sleep(0.6)
+        rospy.sleep(1)
         cmd.linear.x=0
         self.cmd_pub.publish(cmd)
 
@@ -69,43 +70,54 @@ class LetObject(py_trees.behaviour.Behaviour):
         cmd.angular.y = 0
         cmd.angular.z =0
         self.cmd_pub.publish(cmd)
-        cmd.linear.x = 0.1 
+        cmd.linear.x = 0.2 
         self.cmd_pub.publish(cmd)
-        rospy.sleep(0.6)
+        rospy.sleep(1)
         cmd.linear.x=0
         self.cmd_pub.publish(cmd)
-
+ 
     def orient_to_ref(self, ref_yaw, tolerance=0.1):
-        """Rotate to target orientation with safety checks"""
+        """Rotate the robot to a target yaw angle using IMU data."""
         if self.current_yaw is None:
             rospy.logwarn("No IMU data available for orientation!")
             return False
 
         cmd = Twist()
-        Kp = 1.5
-        max_ang_speed = 0.05 
+        Kp = 1.2  # Reduce if overshooting
+        max_ang_speed = 0.3  # Limit speed to avoid instability
+        min_ang_speed = 0.05  # Ensure some rotation if error is small
 
         try:
             while not rospy.is_shutdown():
-                # Calculate shortest path error
-                error = (ref_yaw - self.current_yaw + np.pi) % (2*np.pi) 
-                print( abs(error))
-                if abs(error) <= tolerance:
-                    print(error)
-                    break
- 
+                # Compute shortest rotation error
+                error = ref_yaw - self.current_yaw
 
-                # Calculate and send angular velocity
+                # Normalize error to range [-π, π]
+                error = (error + np.pi) % (2 * np.pi)  
+                
+                rospy.loginfo(f"Yaw Error: {error:.3f} rad")
+
+                # Stop if within tolerance
+                if abs(error) <= tolerance:
+                    rospy.loginfo("Orientation reached!")
+                    break
+
+                # Determine angular velocity direction
                 angular_speed = np.clip(Kp * error, -max_ang_speed, max_ang_speed)
+
+                # Avoid getting stuck in very low-speed oscillations
+                if abs(angular_speed) < min_ang_speed:
+                    angular_speed = np.sign(angular_speed) * min_ang_speed
+
+                # Apply rotation
                 cmd.angular.z = angular_speed
                 self.cmd_pub.publish(cmd)
                 self.rate.sleep()
 
         finally:
-            # Ensure we stop rotation
+            # Ensure the robot stops completely
             cmd.angular.z = 0
             self.cmd_pub.publish(cmd)
-
         
 
     def update(self):
@@ -114,7 +126,7 @@ class LetObject(py_trees.behaviour.Behaviour):
                 "  {}: call service /manage_objects/let_object".format(self.name)
             )
             if self.blackboard.haveObj:
-                print("holding obj....!!!!!!!!!!!!!!!!!!!!")
+                print("holding object")
                 ref_yaw =0
                 self.orient_to_ref(ref_yaw)
                 self.mover_forward() 

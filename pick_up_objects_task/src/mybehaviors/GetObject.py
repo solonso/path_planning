@@ -30,7 +30,7 @@ class GetObject(py_trees.behaviour.Behaviour):
                 "  {}: call service /manage_objects/get_object".format(self.name)
             )
             if not self.blackboard.haveObj:
-                print("NOOOOOOOOOOOT holding Obj..........!")
+                print("Not holding Obj..........!")
                 resp = self.server(TriggerRequest())
                 if resp.success:
                     self.blackboard.haveObj = True

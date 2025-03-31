@@ -18,10 +18,10 @@ CheckPick [fillcolor=gray, fontcolor=black, fontsize=9, label=CheckPick, shape=e
 PickSequence -> CheckPick;
 GetBall [fillcolor=gray, fontcolor=black, fontsize=9, label=GetBall, shape=ellipse, style=filled];
 PickSequence -> GetBall;
-DropSeqRepeat [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=DropSeqRepeat, shape=ellipse, style=filled];
-PickAndPlaceSequence -> DropSeqRepeat;
+DropSeqRetry [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=DropSeqRetry, shape=ellipse, style=filled];
+PickAndPlaceSequence -> DropSeqRetry;
 DropSequence [fillcolor=orange, fontcolor=black, fontsize=9, label="Ⓜ DropSequence", shape=box, style=filled];
-DropSeqRepeat -> DropSequence;
+DropSeqRetry -> DropSequence;
 RepeatPlan [fillcolor=ghostwhite, fontcolor=black, fontsize=9, label=RepeatPlan, shape=ellipse, style=filled];
 DropSequence -> RepeatPlan;
 PlanDrop [fillcolor=gray, fontcolor=black, fontsize=9, label=PlanDrop, shape=ellipse, style=filled];

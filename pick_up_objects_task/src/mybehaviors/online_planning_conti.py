@@ -84,8 +84,8 @@ class StateValidityChecker:
                 x = start[0] * (1 - interpolation) + end[0] * interpolation
                 y = start[1] * (1 - interpolation) + end[1] * interpolation
                 x_cell, y_cell = self.__position_to_map__((x, y))
-                for xc in range(x_cell - 2, x_cell + 2):
-                    for yc in range(y_cell - 7, y_cell + 7):
+                for xc in range(x_cell - 3, x_cell + 3):
+                    for yc in range(y_cell - 5, y_cell + 5):
                         if xc < 0 or xc >= self.map.shape[0] or yc < 0 or yc >= self.map.shape[1]:
                             continue
                         if self.map[xc, yc] == 100:
@@ -130,7 +130,7 @@ class Conti_Planner:
     
     def expand_obstacle(self):
         # turtlebot_size = 0.18
-        inflation_pixels = 3#int(round( turtlebot_size/ self.svc.resolution))
+        inflation_pixels = 1#int(round( turtlebot_size/ self.svc.resolution))
         # Expand the obstacles in the map
         grid = copy.deepcopy(self.svc.map) # make copy not ot everwrite 
         # For each pixel in the map

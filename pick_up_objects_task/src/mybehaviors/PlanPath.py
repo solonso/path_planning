@@ -132,3 +132,24 @@ class Planner:
             self.path.poses.append(poseS)
             
         return self.path
+
+class CheckGoals(py_trees.behaviour.Behaviour):
+    def __init__(self, name):
+        super(CheckGoals, self).__init__(name)
+        self.blackboard = self.attach_blackboard_client(name=self.name)
+        self.blackboard.register_key("goals", access=py_trees.common.Access.WRITE)
+        
+
+    def update(self):
+        # Retrieve the goals from the blackboard
+        goals = self.blackboard.get("goals")
+        
+        # Check if there are no goals
+        if not goals or len(goals)%2!=0:
+            # If there are no goals, return SUCCESS
+            self.logger.info("Not enough Goal points, Returning SUCCESS.")
+            return py_trees.common.Status.SUCCESS
+        else:
+            # If there are still goals, return RUNNING or FAILURE based on your logic
+            self.logger.info(f"There are {len(goals)} goals left.")
+            return py_trees.common.Status.FAILURE

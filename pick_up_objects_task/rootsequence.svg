@@ -12,32 +12,32 @@
 <!-- RootSequence -->
 <g id="node1" class="node">
 <title>RootSequence</title>
-<polygon fill="orange" stroke="black" points="278.21,-468 199.21,-468 199.21,-432 278.21,-432 278.21,-468"/>
-<text text-anchor="middle" x="238.71" y="-447.8" font-family="Times,serif" font-size="9.00">Ⓜ RootSequence</text>
+<polygon fill="orange" stroke="black" points="277.21,-468 198.21,-468 198.21,-432 277.21,-432 277.21,-468"/>
+<text text-anchor="middle" x="237.71" y="-447.8" font-family="Times,serif" font-size="9.00">Ⓜ RootSequence</text>
 </g>
 <!-- RepeatPickAndPlace -->
 <g id="node2" class="node">
 <title>RepeatPickAndPlace</title>
-<ellipse fill="ghostwhite" stroke="black" cx="238.71" cy="-378" rx="52.58" ry="18"/>
-<text text-anchor="middle" x="238.71" y="-375.8" font-family="Times,serif" font-size="9.00">RepeatPickAndPlace</text>
+<ellipse fill="ghostwhite" stroke="black" cx="237.71" cy="-378" rx="52.58" ry="18"/>
+<text text-anchor="middle" x="237.71" y="-375.8" font-family="Times,serif" font-size="9.00">RepeatPickAndPlace</text>
 </g>
 <!-- RootSequence&#45;&gt;RepeatPickAndPlace -->
 <g id="edge1" class="edge">
 <title>RootSequence&#45;&gt;RepeatPickAndPlace</title>
-<path fill="none" stroke="black" d="M238.71,-431.7C238.71,-423.98 238.71,-414.71 238.71,-406.11"/>
-<polygon fill="black" stroke="black" points="242.21,-406.1 238.71,-396.1 235.21,-406.1 242.21,-406.1"/>
+<path fill="none" stroke="black" d="M237.71,-431.7C237.71,-423.98 237.71,-414.71 237.71,-406.11"/>
+<polygon fill="black" stroke="black" points="241.21,-406.1 237.71,-396.1 234.21,-406.1 241.21,-406.1"/>
 </g>
 <!-- PickAndPlaceSequence -->
 <g id="node3" class="node">
 <title>PickAndPlaceSequence</title>
-<polygon fill="orange" stroke="black" points="294.71,-324 182.71,-324 182.71,-288 294.71,-288 294.71,-324"/>
-<text text-anchor="middle" x="238.71" y="-303.8" font-family="Times,serif" font-size="9.00">Ⓜ PickAndPlaceSequence</text>
+<polygon fill="orange" stroke="black" points="293.71,-324 181.71,-324 181.71,-288 293.71,-288 293.71,-324"/>
+<text text-anchor="middle" x="237.71" y="-303.8" font-family="Times,serif" font-size="9.00">Ⓜ PickAndPlaceSequence</text>
 </g>
 <!-- RepeatPickAndPlace&#45;&gt;PickAndPlaceSequence -->
 <g id="edge2" class="edge">
 <title>RepeatPickAndPlace&#45;&gt;PickAndPlaceSequence</title>
-<path fill="none" stroke="black" d="M238.71,-359.7C238.71,-351.98 238.71,-342.71 238.71,-334.11"/>
-<polygon fill="black" stroke="black" points="242.21,-334.1 238.71,-324.1 235.21,-334.1 242.21,-334.1"/>
+<path fill="none" stroke="black" d="M237.71,-359.7C237.71,-351.98 237.71,-342.71 237.71,-334.11"/>
+<polygon fill="black" stroke="black" points="241.21,-334.1 237.71,-324.1 234.21,-334.1 241.21,-334.1"/>
 </g>
 <!-- PickSequence -->
 <g id="node4" class="node">
@@ -48,20 +48,20 @@
 <!-- PickAndPlaceSequence&#45;&gt;PickSequence -->
 <g id="edge3" class="edge">
 <title>PickAndPlaceSequence&#45;&gt;PickSequence</title>
-<path fill="none" stroke="black" d="M226.6,-287.7C220.84,-279.47 213.85,-269.48 207.51,-260.42"/>
-<polygon fill="black" stroke="black" points="210.29,-258.29 201.69,-252.1 204.55,-262.3 210.29,-258.29"/>
+<path fill="none" stroke="black" d="M225.85,-287.7C220.21,-279.47 213.36,-269.48 207.14,-260.42"/>
+<polygon fill="black" stroke="black" points="209.98,-258.37 201.44,-252.1 204.21,-262.33 209.98,-258.37"/>
 </g>
-<!-- DropSeqRepeat -->
+<!-- DropSeqRetry -->
 <g id="node9" class="node">
-<title>DropSeqRepeat</title>
-<ellipse fill="ghostwhite" stroke="black" cx="319.71" cy="-234" rx="42.29" ry="18"/>
-<text text-anchor="middle" x="319.71" y="-231.8" font-family="Times,serif" font-size="9.00">DropSeqRepeat</text>
+<title>DropSeqRetry</title>
+<ellipse fill="ghostwhite" stroke="black" cx="318.71" cy="-234" rx="39.02" ry="18"/>
+<text text-anchor="middle" x="318.71" y="-231.8" font-family="Times,serif" font-size="9.00">DropSeqRetry</text>
 </g>
-<!-- PickAndPlaceSequence&#45;&gt;DropSeqRepeat -->
+<!-- PickAndPlaceSequence&#45;&gt;DropSeqRetry -->
 <g id="edge8" class="edge">
-<title>PickAndPlaceSequence&#45;&gt;DropSeqRepeat</title>
-<path fill="none" stroke="black" d="M258.74,-287.7C269.47,-278.42 282.81,-266.89 294.27,-256.99"/>
-<polygon fill="black" stroke="black" points="296.57,-259.62 301.85,-250.44 292,-254.33 296.57,-259.62"/>
+<title>PickAndPlaceSequence&#45;&gt;DropSeqRetry</title>
+<path fill="none" stroke="black" d="M257.74,-287.7C268.55,-278.35 282,-266.73 293.51,-256.78"/>
+<polygon fill="black" stroke="black" points="295.84,-259.39 301.12,-250.2 291.27,-254.09 295.84,-259.39"/>
 </g>
 <!-- PlanPick -->
 <g id="node5" class="node">
@@ -117,11 +117,11 @@
 <polygon fill="orange" stroke="black" points="391.71,-180 311.71,-180 311.71,-144 391.71,-144 391.71,-180"/>
 <text text-anchor="middle" x="351.71" y="-159.8" font-family="Times,serif" font-size="9.00">Ⓜ DropSequence</text>
 </g>
-<!-- DropSeqRepeat&#45;&gt;DropSequence -->
+<!-- DropSeqRetry&#45;&gt;DropSequence -->
 <g id="edge9" class="edge">
-<title>DropSeqRepeat&#45;&gt;DropSequence</title>
-<path fill="none" stroke="black" d="M327.46,-216.05C331.1,-208.09 335.53,-198.41 339.59,-189.51"/>
-<polygon fill="black" stroke="black" points="342.84,-190.83 343.82,-180.28 336.47,-187.91 342.84,-190.83"/>
+<title>DropSeqRetry&#45;&gt;DropSequence</title>
+<path fill="none" stroke="black" d="M326.7,-216.05C330.46,-208.09 335.02,-198.41 339.22,-189.51"/>
+<polygon fill="black" stroke="black" points="342.47,-190.81 343.57,-180.28 336.14,-187.83 342.47,-190.81"/>
 </g>
 <!-- RepeatPlan -->
 <g id="node11" class="node">
